@@ -1,12 +1,43 @@
 ---
 name: playwright-cli
-description: Automates browser interactions for web testing, form filling, screenshots, and data extraction. Use when the user needs to navigate websites, interact with web pages, fill forms, take screenshots, test web applications, or extract information from web pages.
-allowed-tools: Bash(playwright-cli:*)
+description: Automates browser interactions for web testing, form filling, screenshots, and data extraction. By default it attaches to a dedicated "Agent" Chrome profile over CDP instead of launching a fresh Playwright browser. Use when the user needs to navigate websites, interact with web pages, fill forms, take screenshots, test web applications, or extract information from web pages, including when Claude in Chrome is unavailable (e.g. Code Mode).
+allowed-tools: Bash(playwright-cli:*), Bash(bash */yutaura-toolkit/*/skills/playwright-cli/scripts/agent-chrome.sh)
 ---
 
 # Browser Automation with playwright-cli
 
-## Quick start
+## 既定の接続先: Agent 専用 Chrome（attach）
+
+ブラウザ操作は **Agent 専用プロファイルの Chrome に CDP で attach する**のを既定にする。`playwright-cli open` で使い捨てのブラウザを起動するのは、下の「open を使う場面」に当てはまるときだけ。
+
+```bash
+# 1. Agent 用 Chrome を起動（起動済みなら再利用）し、CDP の URL を受け取る
+endpoint=$(bash ${CLAUDE_PLUGIN_ROOT}/skills/playwright-cli/scripts/agent-chrome.sh | tail -n1)
+# 2. attach する（セッション名は agent-chrome に固定）
+playwright-cli -s=agent-chrome attach --cdp="$endpoint"
+# 3. 以降のコマンドはすべて -s=agent-chrome を付ける
+playwright-cli -s=agent-chrome tab-new https://example.com
+playwright-cli -s=agent-chrome snapshot
+# 4. 終わったら detach（close ではない）
+playwright-cli -s=agent-chrome detach
+```
+
+- プロファイルの実体は `~/Library/Application Support/Google/Chrome-Agent`（普段使いの Chrome とは別の user-data-dir）。初回起動時に自動で作られる。ログインが必要なサイトは、ユーザーがこの Chrome のウィンドウで一度ログインすれば以後は保持される。ログイン画面に当たったら自分で認証情報を入れず、ユーザーにログインを頼む。
+- 普段使いの Chrome の既定 profile を使わない理由: Chrome 136 以降、既定の user-data-dir では `--remote-debugging-port` が無視される。加えて普段のログイン状態を丸ごと Agent に渡さないため。
+- **`close` / `close-all` / `kill-all` を使わない**。attach したブラウザはユーザーが開いておくもので、終了させるとユーザーのタブも消える。切り離すのは `detach`。
+- ユーザーが開いているタブを勝手に操作・遷移させない。作業は `tab-new` で開いたタブで行う。
+- 環境変数で上書きできる: `AGENT_CHROME_PORT`（既定 9222）、`AGENT_CHROME_PROFILE_DIR`、`AGENT_CHROME_TIMEOUT_SEC`（既定 15）。
+- スクリプトが非 0 で終わったら、出力された手がかり（同じ profile が debugging port なしで開いている / port が他で使われている）をユーザーに伝える。勝手に Chrome を終了させない。
+
+### open を使う場面
+
+次のどれかに当てはまるときだけ `playwright-cli open` で独立したブラウザを起動する（このときは `close` で閉じてよい）。
+
+- ユーザーが「クリーンな状態で」「ログインしていない状態で」「headless で」と明示したとき
+- テスト生成・動画録画・device emulation など、Agent 用 Chrome の状態を汚したくない作業
+- Agent 用 Chrome を起動できない環境（Google Chrome が入っていない、macOS 以外など）
+
+## Quick start（open で独立したブラウザを使う場合）
 
 ```bash
 # open new browser

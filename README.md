@@ -24,7 +24,7 @@ skills / agents / hooks を含む。今後 commands も必要に応じて追加�
 | `claude-code-rules` | `.claude/rules/*.md` の作成・改善・リファクタ |
 | `repo-kickoff` | 新規リポジトリ立ち上げ時の README / docs / CLAUDE.md 整備 |
 | `decision-council` | 重要な意思決定を複数役のエージェントで多角検証 |
-| `playwright-cli` | `playwright-cli` を使ったブラウザ自動操作 |
+| `playwright-cli` | `playwright-cli` を使ったブラウザ自動操作。既定では Agent 専用プロファイルの Chrome（`~/Library/Application Support/Google/Chrome-Agent`）を同梱の `scripts/agent-chrome.sh` で remote debugging 付きで起動し、`attach --cdp` で接続する（Code Mode で Claude in Chrome が使えないときの代わり）。使い捨てのブラウザ（`open`）はクリーンな状態が要るときだけ |
 | `gh-stack` | stacked branches / PR を `gh stack` CLI 拡張で管理（[github/gh-stack](https://github.com/github/gh-stack) v0.0.9 から vendor） |
 | `keepa-price-history` | keepa.com の内部 WebSocket 通信を傍受して Amazon 価格履歴を無料取得（個人利用・低頻度専用） |
 | `webapp-review` | Web アプリの変更を専門レビュワー agent 群で多角レビュー（diff 分析 → 該当観点のみ並列起動 → 統合レポート） |
