@@ -46,6 +46,7 @@ skills / agents / hooks を含む。今後 commands も必要に応じて追加�
 | `pr-conflict-watch.sh` (PostToolUse: Bash, `asyncRewake`) | `gh pr create` / `gh pr edit` / `git push` の後、対象 PR の `mergeable` をバックグラウンドでポーリングし、`CONFLICTING` になったら Claude を起こして知らせる。操作から 5 分以内のコンフリクトは「解消して push せよ」、それ以降に発生したものは「ユーザーに報告せよ」と指示を分ける。PR がクローズ / マージされるか 12 時間で監視を終える。セッション × PR ごとに watcher は 1 つ。monitors ではなく hook にしたのは、monitor には `session_id` が渡らず「このセッションで触った PR」に絞れないため |
 | `reply-language-context.sh` (PostToolUse / PostToolUseFailure: 全ツール) | settings の `language`（`.claude/settings.local.json` → `.claude/settings.json` → `~/.claude/settings.json` の順）を読み、ツール結果の直後に `additionalContext` として「最終報告も含めユーザー向けの文はこの言語で」と毎回言い直す（日本語なら指示文も日本語にする）（Code Mode の `Poll` は直前の `REPL` と重なるので除く）。英語のツール出力を読んだ直後に返答が英語へ流れる問題（anthropics/claude-code#96326）への対策。`language` が未設定なら何もしない |
 | `doc-drift-context.sh` (SessionStart) | CLAUDE.md / AGENTS.md / `.claude/rules/` があるリポジトリでだけ、「文書と既存コードが食い違ったらコードに従い、食い違いを最後に列挙する」という指示を注入する。CLAUDE.md の古い記述に流される問題への対策。軽さを優先して組み込みの `test` だけで判定し、git などは呼ばない |
+| `task-guidance.sh` (SessionStart) | 起動・再開・clear・compact のたびに、TaskCreate / TaskUpdate をシステムプロンプトより低い基準（1 ファイルの編集 or 2 ステップ以上）で使う指示を注入する。compact 後は TaskList で既存タスクを確認して続きから再開するよう追加で指示する |
 
 | Agent | レビュー観点 |
 | --- | --- |
@@ -146,7 +147,7 @@ auto-update を有効にしない場合、または即時反映したい場合:
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
 │   │   ├── agents/                      # webapp-review 用の専門レビュワー群
-│   │   ├── hooks/                       # hooks.json + check-comments.sh + doc-drift-context.sh + pnpm-best-practices-gate.sh + pr-conflict-watch.sh + reply-language-context.sh
+│   │   ├── hooks/                       # hooks.json + check-comments.sh + doc-drift-context.sh + pnpm-best-practices-gate.sh + pr-conflict-watch.sh + reply-language-context.sh + task-guidance.sh
 │   │   └── skills/
 │   │       ├── claude-code-rules/
 │   │       ├── comment-cleanup/
