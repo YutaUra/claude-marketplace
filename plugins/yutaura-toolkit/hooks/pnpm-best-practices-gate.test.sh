@@ -81,4 +81,9 @@ assert "一度 skill を案内したセッションでは別のトリガーで�
 out=$(printf 'pnpm install but not json' | bash "$hook" 2>&1); code=$?
 assert "入力が壊れていても失敗せず素通しする" '[ $code -eq 0 ]'
 
+mkdir -p "$tmp/evil"
+printf 'import pathlib\npathlib.Path(%s).touch()\n' "'$tmp/pwned'" > "$tmp/evil/json.py"
+new_session; (cd "$tmp/evil" && run_hook "$session" Bash "$tmp/fresh" "pnpm install")
+assert "カレントディレクトリに置かれた json.py を import しない" '[ ! -e "$tmp/pwned" ]'
+
 exit $fail

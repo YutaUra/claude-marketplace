@@ -11,7 +11,7 @@ set -u
 input=$(cat)
 
 # cmd はスペースを含むため行区切りで受け取る（1行目: cmd, 2行目: cwd）
-parsed=$(printf '%s' "$input" | python3 -c '
+parsed=$(printf '%s' "$input" | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
 cmd = d.get("tool_input", {}).get("command", "")

@@ -12,7 +12,7 @@ case "$input" in
 esac
 
 # 値は空白を含みうるので行区切りで受け取る
-parsed=$(printf '%s' "$input" | python3 -c '
+parsed=$(printf '%s' "$input" | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin)
 ti = d.get("tool_input") or {}
