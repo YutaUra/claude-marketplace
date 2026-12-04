@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -u
 hook="$(cd "$(dirname "$0")" && pwd)/pr-conflict-watch.sh"
 fail=0
@@ -16,7 +16,7 @@ mkdir -p "$TMPDIR" "$tmp/bin" "$tmp/repo"
 
 # gh スタブ: mergeable は FAKE_STATES を 1 行ずつ返し（最終行を繰り返す、空行は API 失敗）、URL 解決は FAKE_PR_URL（空なら PR なし）
 cat > "$tmp/bin/gh" <<'STUB'
-#!/bin/bash
+#!/usr/bin/env bash
 echo "$*" >> "$FAKE_GH_LOG"
 case "$*" in
   *state,mergeable*)

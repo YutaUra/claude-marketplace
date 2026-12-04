@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -u
 hook="$(cd "$(dirname "$0")" && pwd)/task-guidance.sh"
 fail=0

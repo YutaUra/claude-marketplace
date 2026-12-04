@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # SessionStart hook: AI 向け文書と既存コードが食い違ったときの優先順位を、指示として注入する。
 #
 # rules レーンではなく hook にしている理由: plugin は rules を配信できないため、

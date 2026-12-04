@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # SessionStart hook: TaskCreate / TaskUpdate を積極的に使う基準を、指示として注入する。
 #
 # rules レーンではなく hook にしている理由: rules はセッション冒頭に一度読まれるだけで、

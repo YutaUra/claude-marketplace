@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 1 回の確認で済ませずポーリングする理由: mergeable は非同期計算で作成直後は UNKNOWN になり、後からのコンフリクトも拾えないため。
 # plugin の monitors を使わない理由: session_id が渡らず「このセッションで触った PR」に絞れないため。
 set -u

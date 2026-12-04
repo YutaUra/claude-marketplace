@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -u
 script="$(cd "$(dirname "$0")" && pwd)/agent-chrome.sh"
 fail=0
@@ -17,17 +17,17 @@ setup_case() {
   local dir="$tmp/$1"
   mkdir -p "$dir/bin"
   cat >"$dir/bin/curl" <<EOF
-#!/bin/bash
+#!/usr/bin/env bash
 [ -e "$dir/up" ] && echo '{"Browser":"Chrome/fake"}' && exit 0
 exit 7
 EOF
   cat >"$dir/chrome" <<EOF
-#!/bin/bash
+#!/usr/bin/env bash
 printf '%s\n' "\$@" >"$dir/args"
 touch "$dir/up"
 EOF
   cat >"$dir/chrome-hang" <<EOF
-#!/bin/bash
+#!/usr/bin/env bash
 printf '%s\n' "\$@" >"$dir/args"
 EOF
   chmod +x "$dir/bin/curl" "$dir/chrome" "$dir/chrome-hang"

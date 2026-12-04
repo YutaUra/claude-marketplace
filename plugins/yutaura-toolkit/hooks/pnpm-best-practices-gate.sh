@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # additionalContext で注入しない理由: tool 結果と一緒に届くため lockfile / yaml が書かれた後になり、
 # 最初の install より前に必要な供給網対策の設定が間に合わない。そのため 1 回ブロック → 再実行で通す。
 set -u

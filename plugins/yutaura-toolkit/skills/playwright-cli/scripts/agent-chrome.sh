@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -u
 
 port="${AGENT_CHROME_PORT:-9222}"

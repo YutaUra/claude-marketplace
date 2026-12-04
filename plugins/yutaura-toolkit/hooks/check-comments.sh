@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # PreToolUse (Bash) hook: git commit / git push の直前に、diff に追加された
 # コメント行を検出したら exit 2 でブロックし、comment-cleanup skill での
 # 見直しを Claude に指示する。
