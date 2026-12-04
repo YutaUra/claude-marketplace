@@ -12,6 +12,7 @@ allowed-tools: Bash(playwright-cli:*), Bash(bash */yutaura-toolkit/*/skills/play
 
 ```bash
 # 1. Agent 用 Chrome を起動（起動済みなら再利用）し、CDP の URL を受け取る
+#    Linux では PATH の google-chrome-stable / chromium を使い、画面が無ければ（SSH の中など）headless で起動する
 endpoint=$(bash ${CLAUDE_PLUGIN_ROOT}/skills/playwright-cli/scripts/agent-chrome.sh | tail -n1)
 # 2. attach する（セッション名は agent-chrome に固定）
 playwright-cli -s=agent-chrome attach --cdp="$endpoint"

@@ -30,7 +30,13 @@ EOF
 #!/usr/bin/env bash
 printf '%s\n' "\$@" >"$dir/args"
 EOF
-  chmod +x "$dir/bin/curl" "$dir/chrome" "$dir/chrome-hang"
+  # open の代役: macOS の分岐に入ってもテストから本物の Chrome を起動しないようにする
+  cat >"$dir/bin/open" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$@" >"$dir/open-args"
+exit 1
+EOF
+  chmod +x "$dir/bin/curl" "$dir/chrome" "$dir/chrome-hang" "$dir/bin/open"
   echo "$dir"
 }
 
@@ -58,5 +64,45 @@ dir=$(setup_case timeout)
 out=$(run_case "$dir" "$dir/chrome-hang" AGENT_CHROME_PROFILE_DIR="$dir/profile"); code=$?
 assert "起動しても応答しなければ非 0 で終わり、原因の手がかりを出す" \
   '[ $code -ne 0 ] && [[ "$out" == *"応答しません"* ]]'
+
+# --- Linux ---
+# uname の代役で Linux を装い、ブラウザは PATH 上の名前で見つけさせる（AGENT_CHROME_BIN は使わない）
+setup_linux_case() {
+  local dir
+  dir=$(setup_case "$1")
+  printf '#!/usr/bin/env bash\necho Linux\n' >"$dir/bin/uname"
+  chmod +x "$dir/bin/uname"
+  echo "$dir"
+}
+
+run_linux_case() {
+  local dir="$1"; shift
+  env -u AGENT_CHROME_BIN -u DISPLAY -u WAYLAND_DISPLAY PATH="$dir/bin:$PATH" HOME="$dir/home" AGENT_CHROME_TIMEOUT_SEC=1 "$@" bash "$script" 2>&1
+}
+
+dir=$(setup_linux_case linux-chromium); cp "$dir/chrome" "$dir/bin/chromium"
+out=$(run_linux_case "$dir"); code=$?
+assert "Linux では PATH 上の chromium を ~/.config/chrome-agent の profile で起動する" \
+  '[ $code -eq 0 ] && [ "$(echo "$out" | tail -n1)" = "http://127.0.0.1:9222" ] && rg -qxF -- "--user-data-dir=$dir/home/.config/chrome-agent" "$dir/args"'
+
+dir=$(setup_linux_case linux-prefer-chrome); cp "$dir/chrome" "$dir/bin/chromium"; cp "$dir/chrome" "$dir/bin/google-chrome-stable"; printf '#!/usr/bin/env bash\ntouch "%s/used-chromium"\n' "$dir" >>"$dir/bin/chromium"
+out=$(run_linux_case "$dir"); code=$?
+assert "Linux では chromium より google-chrome-stable を優先する" \
+  '[ $code -eq 0 ] && [ ! -e "$dir/used-chromium" ]'
+
+dir=$(setup_linux_case linux-headless); cp "$dir/chrome" "$dir/bin/chromium"
+out=$(run_linux_case "$dir"); code=$?
+assert "Linux で DISPLAY も WAYLAND_DISPLAY も無ければ --headless=new で起動する" \
+  '[ $code -eq 0 ] && rg -qxF -- "--headless=new" "$dir/args"'
+
+dir=$(setup_linux_case linux-display); cp "$dir/chrome" "$dir/bin/chromium"
+out=$(run_linux_case "$dir" DISPLAY=:10); code=$?
+assert "Linux でも DISPLAY があれば画面ありで起動する" \
+  '[ $code -eq 0 ] && ! rg -qxF -- "--headless=new" "$dir/args"'
+
+dir=$(setup_linux_case linux-no-browser)
+out=$(env -u AGENT_CHROME_BIN -u DISPLAY -u WAYLAND_DISPLAY PATH="$dir/bin:/usr/bin:/bin" HOME="$dir/home" AGENT_CHROME_TIMEOUT_SEC=1 "$(command -v bash)" "$script" 2>&1); code=$?
+assert "Linux でブラウザが見つからなければ非 0 で終わり、入れるべきものを示す" \
+  '[ $code -ne 0 ] && [[ "$out" == *"chromium"* ]]'
 
 exit $fail

@@ -2,7 +2,13 @@
 set -u
 
 port="${AGENT_CHROME_PORT:-9222}"
-profile_dir="${AGENT_CHROME_PROFILE_DIR:-$HOME/Library/Application Support/Google/Chrome-Agent}"
+os="$(uname -s)"
+if [ "$os" = "Darwin" ]; then
+  default_profile_dir="$HOME/Library/Application Support/Google/Chrome-Agent"
+else
+  default_profile_dir="${XDG_CONFIG_HOME:-$HOME/.config}/chrome-agent"
+fi
+profile_dir="${AGENT_CHROME_PROFILE_DIR:-$default_profile_dir}"
 timeout_sec="${AGENT_CHROME_TIMEOUT_SEC:-15}"
 endpoint="http://127.0.0.1:$port"
 
@@ -25,8 +31,31 @@ chrome_args=(
   --no-default-browser-check
 )
 
+# 画面の無い Linux（SSH の中など）では、表示先が無くて起動に失敗するため headless にする。
+if [ "$os" != "Darwin" ] && [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  chrome_args+=(--headless=new)
+fi
+
+linux_chrome_bin() {
+  local name
+  for name in google-chrome-stable google-chrome chromium chromium-browser; do
+    if command -v "$name" >/dev/null 2>&1; then
+      command -v "$name"
+      return 0
+    fi
+  done
+  return 1
+}
+
 if [ -n "${AGENT_CHROME_BIN:-}" ]; then
   "$AGENT_CHROME_BIN" "${chrome_args[@]}" >/dev/null 2>&1 &
+elif [ "$os" != "Darwin" ]; then
+  if ! chrome_bin="$(linux_chrome_bin)"; then
+    echo "Chrome が見つかりません。google-chrome-stable か chromium を PATH に入れてください。" >&2
+    exit 1
+  fi
+  # nohup で切り離す理由: Claude Code のコマンドが終わると子プロセスごと止められるため（macOS の open と同じ役目）。
+  nohup "$chrome_bin" "${chrome_args[@]}" >/dev/null 2>&1 &
 else
   # -n: 普段の Chrome が起動中でも別インスタンスとして立ち上げる。
   # open 経由にするのは、シェルの子プロセスにせず Claude Code のコマンド終了と切り離すため。
