@@ -46,7 +46,8 @@ marker="$git_dir/comment-cleanup-checked-$mode"
 # 素通りさせないよう、TTL (5分) を超えた marker は無効として再検査する
 TTL_SECONDS=300
 if [ -f "$marker" ]; then
-  mtime=$(stat -f %m "$marker" 2>/dev/null || stat -c %Y "$marker" 2>/dev/null || echo 0)
+  # GNU stat を先に試す理由: GNU の stat -f はファイルシステム情報を出力し、mtime が数値にならず hook が落ちるため
+  mtime=$(stat -c %Y "$marker" 2>/dev/null || stat -f %m "$marker" 2>/dev/null || echo 0)
   now=$(date +%s)
   rm -f "$marker"
   if [ $((now - mtime)) -le "$TTL_SECONDS" ]; then

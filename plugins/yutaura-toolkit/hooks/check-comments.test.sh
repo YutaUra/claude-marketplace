@@ -26,6 +26,12 @@ assert "コメント行を追加した commit は comment-cleanup を求めて�
 run_hook "git commit -m x" "$tmp/repo"
 assert "ブロック直後の再実行は通す" '[ $code -eq 0 ]'
 
+stale_marker="$tmp/repo/.git/comment-cleanup-checked-commit"
+touch "$stale_marker"
+python3 -I -c 'import os, sys, time; t = time.time() - 600; os.utime(sys.argv[1], (t, t))' "$stale_marker"
+run_hook "git commit -m x" "$tmp/repo"
+assert "5 分より前にブロックした印が残っていても、通さずに検査し直す" '[ $code -eq 2 ] && [[ "$out" == *"comment-cleanup"* ]]'
+
 run_hook "ls" "$tmp/repo"
 assert "git commit / push 以外のコマンドは素通しする" '[ $code -eq 0 ]'
 
