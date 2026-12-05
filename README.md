@@ -38,6 +38,7 @@ skills / agents / hooks を含む。今後 commands も必要に応じて追加�
 | `review-refine-loop` | 成果物（コード変更 / skill / ドキュメント / 設計案 等）を「多角レビュー → MUST/WANT/NIT 分類 → 妥当性検証 → 修正 → 再レビュー」のループで、妥当な指摘が尽きるまで収束させる。発散（最上位モデル）・検証・修正を別モデルに分担し、1 ラウンドにつき各カテゴリ 1 件だけ処理して修正同士の干渉を防ぐ。棄却/保留リストの持ち回り、エージェント失敗と収束の区別、振動検出で「直したつもりで終わる」を防ぐ |
 | `fresh-branch` | `/fresh-branch [name]` で起動する（ユーザー起動専用、`disable-model-invocation`）。fetch 直後の `origin/<default>`（`ls-remote --symref` で main / develop などを判定）から `--no-track` で新しいブランチを切って switch する。未コミットの変更があれば止まって確認。名前は引数か、作業内容から `chore/xxx` 形式で自動で付ける |
 | `eval-driven-tuning` | LLM で動く成果物（skill / subagent / system prompt / CLAUDE.md・rules / hook の注入文 / tool description）の性能を測定に基づいて改善する。実際の失敗からエラー分析で失敗モードを確定し、baseline が実際に落ちるケース（仕込み欠陥・やりすぎ検出の trap・held-out）と二値の採点器を作り、baseline と候補を同条件 × 3 試行以上で走らせて伏せて採点し、ケース単位の対比較で少数ケースで言える範囲を守って結論する。直すのは低い層（ハーネス → 知識 → prompt）から 1 回 1 変更。伏せ採点と集計（勝ち負け・符号検定・回帰・識別力のない assertion・副作用）は同梱の `scripts/eval-kit.ts`（bun） |
+| `visual-explanation` | PR の description・issue・設計 doc・作業報告など「人に伝える文書」を、テキストだけでなく視覚情報（before / after のスクリーンショット、短い動画、Mermaid の図、表、wireframe、グラフ）で補う。読み手の問いから「図が要るか・何を使うか」を決め（画面の無い変更は図か表、依存更新などには付けない）、マルチメディア学習（Mayer）・認知負荷・change blindness・視覚的比較（Gleicher）・アニメーション研究（Tversky）を根拠に、同じ条件で撮って横に並べる・変更点に印・文と図を近くに・動画は時間で変わるものだけ・テキストを画像にしない、を守る。GitHub へは `gh --attach` で添付し、使えないときはブラウザの添付欄で URL だけ得る。実画面と wireframe は状況で選び分ける。公開されている類似 skill から取り入れた点は `references/prior-art.md` |
 
 | Hook | 概要 |
 | --- | --- |
@@ -163,6 +164,7 @@ auto-update を有効にしない場合、または即時反映したい場合:
 │   │       ├── terraform-backend/
 │   │       ├── tuning/
 │   │       ├── ux-design/
+│   │       ├── visual-explanation/
 │   │       ├── webapp-review/
 │   │       └── wireframe/
 │   └── yutaura-private/
