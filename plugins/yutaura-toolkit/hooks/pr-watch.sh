@@ -59,7 +59,7 @@ delete_subscriptions() {
 
 evaluate() {
   python3 -I -c '
-import json, os, sys
+import json, os, re, sys
 pr = json.loads(sys.argv[1])
 rows = lambda s: [json.loads(l) for l in s.splitlines() if l.strip()]
 reviews, comments, since, mine_path = rows(sys.argv[2]), rows(sys.argv[3]), sys.argv[4], sys.argv[5]
@@ -71,6 +71,8 @@ for c in pr.get("statusCheckRollup") or []:
         bad, name = c.get("state") in FAILED, c.get("context", "")
     else:
         bad, name = c.get("conclusion") in FAILED, c.get("name", "")
+    # チェック名は workflow や外部 app が自由に付けられ、通知文を経由した指示の注入に使えるため安全な文字と長さに絞る
+    name = re.sub(r"[^A-Za-z0-9 _./:()\[\]-]", "", name).strip()[:60] or "(名前を表示できないチェック)"
     if bad and name not in failed:
         failed.append(name)
 # 作者名ではなく投稿 ID で Claude 自身を除く理由: Claude はユーザーの gh 認証で書き込むので、
