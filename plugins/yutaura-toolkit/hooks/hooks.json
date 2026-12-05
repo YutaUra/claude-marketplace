@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/pr-conflict-watch.sh\"",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/pr-watch.sh\"",
             "asyncRewake": true,
             "timeout": 43500
           }
@@ -61,6 +61,18 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/reply-language-context.sh\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/pr-watch.sh\"",
+            "asyncRewake": true,
+            "timeout": 43500
           }
         ]
       }
