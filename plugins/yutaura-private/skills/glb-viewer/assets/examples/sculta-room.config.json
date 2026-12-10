@@ -1,0 +1,83 @@
+{
+  "coords": {
+    "up": "z",
+    "unit": "cm"
+  },
+  "clip": {
+    "parts": [
+      "walls"
+    ],
+    "height": 110
+  },
+  "labels": {
+    "bed": "ベッド",
+    "desk": "机",
+    "chair": "椅子",
+    "shelf": "本棚",
+    "tvboard": "テレビ台"
+  },
+  "pick": {
+    "exclude": [
+      "walls",
+      "floor"
+    ]
+  },
+  "views": {
+    "iso": {
+      "label": "俯瞰",
+      "position": [
+        620,
+        -260,
+        520
+      ],
+      "target": [
+        180,
+        180,
+        40
+      ],
+      "clip": true
+    },
+    "top": {
+      "label": "真上",
+      "position": [
+        180,
+        179,
+        850
+      ],
+      "target": [
+        180,
+        180,
+        0
+      ],
+      "clip": true
+    },
+    "inside": {
+      "label": "室内（ドアから）",
+      "position": [
+        80,
+        325,
+        150
+      ],
+      "target": [
+        240,
+        60,
+        90
+      ],
+      "clip": false
+    },
+    "desk": {
+      "label": "室内（机から）",
+      "position": [
+        160,
+        110,
+        120
+      ],
+      "target": [
+        60,
+        280,
+        60
+      ],
+      "clip": false
+    }
+  }
+}

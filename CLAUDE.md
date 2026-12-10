@@ -8,6 +8,7 @@ yutaura 個人用の Claude Code plugin marketplace。ビルド・lint は存在
 
 - `plugins/yutaura-toolkit/skills/keepa-price-history/scripts/lib/*.test.ts` — `bun test`
 - `plugins/yutaura-toolkit/skills/eval-driven-tuning/scripts/lib/*.test.ts` — `bun test`
+- `plugins/yutaura-private/skills/glb-viewer/scripts/lib/*.test.ts` — `bun test`
 - `plugins/yutaura-toolkit/hooks/*.test.sh` — `bash <ファイル>`
 - `plugins/yutaura-toolkit/skills/playwright-cli/scripts/*.test.sh` — `bash <ファイル>`
 

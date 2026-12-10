@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  body{margin:0;padding:8px;font-family:system-ui,-apple-system,sans-serif;background:var(--background,#fff);color:var(--foreground,#111)}
+</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="viewer"></div>
+<script type="module">
+/*__VIEWER_SOURCE__*/
+const config = /*__CONFIG__*/null;
+const container = document.getElementById("viewer");
+mountGlbViewer(container, { source: { base64: "__GLB_BASE64__" }, config })
+  .then((controller) => {
+    window.glbViewer = controller;
+    const view = location.hash.slice(1);
+    if (controller.views.includes(view)) controller.setView(view);
+  })
+  .catch((error) => { container.textContent = "読み込みに失敗: " + error.message; });
+</script>
+</body>
+</html>
