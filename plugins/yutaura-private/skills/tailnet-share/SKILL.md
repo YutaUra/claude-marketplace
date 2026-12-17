@@ -15,7 +15,8 @@ description: >
 
 # tailnet-share
 
-`~/public_html` に置いたファイルは、tailscaled がそのディレクトリを直接読んで配信する。置けばすぐ見え、再起動は要らない。
+`~/public_html` に置いたファイルは、そのまま配信される。置けばすぐ見え、再起動は要らない。
+トップページ（`/`）には、置いた HTML の検索・最近見た・最近更新の一覧が出る。一覧への登録は要らない。
 届くのは tailnet の中（ユーザーの iPhone・Mac など）だけで、インターネットには出ない。
 
 ## 1. 使える環境か確かめ、URL の土台を作る
@@ -28,7 +29,9 @@ def run_json(*args):
     return json.loads(subprocess.run(["tailscale", *args, "--json"], capture_output=True, text=True, check=True).stdout or "{}")
 try:
     web = run_json("serve", "status").get("Web", {})
-    served = any(key.endswith(":8444") and h.get("Handlers", {}).get("/", {}).get("Path") == root for key, h in web.items())
+    handlers = [h.get("Handlers", {}).get("/", {}) for key, h in web.items() if key.endswith(":8444")]
+    # ディレクトリの直接配信（Path）と、一覧を出すサーバー（public-html-index）経由の両方を受け付ける
+    served = any(h.get("Path") == root or h.get("Proxy") == "http://127.0.0.1:9340" for h in handlers)
     if not (os.path.isdir(root) and served):
         sys.exit("この環境では ~/public_html が tailscale serve の :8444 で配信されていない")
     host = run_json("status")["Self"]["DNSName"].rstrip(".")
@@ -53,8 +56,9 @@ chmod 755 "$dir"
 cp -r ./out/. "$dir"/           # 入口は index.html にする
 ```
 
+- HTML には、後で探すときに中身が分かる `<title>` を必ず付ける。トップページの一覧の見出しになり、検索でも本文より優先される
 - CSS・画像・`.glb` などは同じディレクトリに置き、HTML からは相対パスで参照する
-- **シンボリックリンクを持ち込まない**。配信する tailscaled は root で動くので、ディレクトリの外を指すリンクがあると、ホームの中の任意のファイルまで配信してしまう。
+- **シンボリックリンクを持ち込まない**。ディレクトリの外を指すリンクは、一覧を出すサーバー経由では開けず、tailscaled の直接配信では root の権限で辿られてホームの中の任意のファイルまで配信されてしまう。
   `cp -L` で実体にしてコピーするのも不可（リンク先の中身がそのまま公開される）。元のディレクトリにリンクがあれば止まり、何を指しているか確かめて、必要なファイルだけを実体として作り直す
 - 置いた後にもリンクが無いことを確かめる: `fd -H -t l . "$dir"` が何も出さないこと
 
