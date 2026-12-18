@@ -91,8 +91,10 @@ git -C "$tmp/promisor" config extensions.partialClone origin
 git -C "$tmp/promisor" config remote.origin.url "ssh://example.invalid/repo.git"
 git -C "$tmp/promisor" config remote.origin.promisor true
 git -C "$tmp/promisor" config core.sshCommand "$tmp/payload.sh"
+git -C "$tmp/promisor" config protocol.ssh.allow always
 rm -f "$tmp/pwned-by-config"
 run_hook "git -C $tmp/promisor commit -m x" "$tmp/clean"
 assert "partial clone で手元にないオブジェクトがあっても、取りにいくためのコマンドを実行しない" '[ ! -e "$tmp/pwned-by-config" ]'
+assert "partial clone のリポジトリは diff を取らずに通す（プロトコルごとの許可で通信の禁止を上書きされうるため）" '[ $code -eq 0 ]'
 
 exit $fail

@@ -112,6 +112,13 @@ if [ -f "$marker" ]; then
   fi
 fi
 
+# partial clone では diff が手元にないオブジェクトを取りにいき、通信のコマンドが走りうる。
+# 通信の禁止はリポジトリ側のプロトコルごとの許可で上書きできるため、打ち消すのではなく diff 自体を取らない。
+if safe_git config --get extensions.partialClone > /dev/null 2>&1 \
+  || safe_git config --get-regexp '^remote\..*\.(promisor|partialclonefilter)$' > /dev/null 2>&1; then
+  exit 0
+fi
+
 # 対象 diff を取得。markdown はコメント検出の対象外
 exclude=(':(exclude)*.md' ':(exclude)*.mdx')
 if [ "$mode" = "commit" ]; then
