@@ -75,7 +75,18 @@ else
   exit 0
 fi
 
-git_dir=$(git -C "${cwd:-.}" rev-parse --git-dir 2>/dev/null) || exit 0
+# 対象は Claude が指したリポジトリで、PreToolUse は許可の確認より前に動く。リポジトリの設定に書かれた
+# コマンド（fsmonitor・外部 diff・textconv・filter）を走らせないよう、git はすべてこの関数から呼ぶ。
+# filter は名前ごとの設定なので、リポジトリに定義されているものを見つけて何もしない cat に差し替える。
+safe_git() {
+  local overrides=() name
+  while IFS= read -r name; do
+    [ -n "$name" ] && overrides+=(-c "filter.$name.clean=cat" -c "filter.$name.smudge=cat" -c "filter.$name.process=" -c "filter.$name.required=false")
+  done < <(git -C "${cwd:-.}" config --get-regexp '^filter\..*\.(clean|smudge|process)$' 2>/dev/null | sed -E 's/^filter\.(.*)\.(clean|smudge|process) .*/\1/' | sort -u)
+  git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c diff.external= "${overrides[@]}" -C "${cwd:-.}" "$@"
+}
+
+git_dir=$(safe_git rev-parse --git-dir 2>/dev/null) || exit 0
 case "$git_dir" in
   /*) ;;
   *) git_dir="${cwd:-.}/$git_dir" ;;
@@ -100,13 +111,13 @@ fi
 # 対象 diff を取得。markdown はコメント検出の対象外
 exclude=(':(exclude)*.md' ':(exclude)*.mdx')
 if [ "$mode" = "commit" ]; then
-  diff=$(git -C "${cwd:-.}" diff --cached -- . "${exclude[@]}" 2>/dev/null)
+  diff=$(safe_git diff --no-ext-diff --no-textconv --cached -- . "${exclude[@]}" 2>/dev/null)
   # commit -a 等で staged が空のケースは worktree diff を見る
   if [ -z "$diff" ]; then
-    diff=$(git -C "${cwd:-.}" diff -- . "${exclude[@]}" 2>/dev/null)
+    diff=$(safe_git diff --no-ext-diff --no-textconv -- . "${exclude[@]}" 2>/dev/null)
   fi
 else
-  diff=$(git -C "${cwd:-.}" diff '@{u}...HEAD' -- . "${exclude[@]}" 2>/dev/null) || diff=""
+  diff=$(safe_git diff --no-ext-diff --no-textconv '@{u}...HEAD' -- . "${exclude[@]}" 2>/dev/null) || diff=""
 fi
 
 [ -z "$diff" ] && exit 0

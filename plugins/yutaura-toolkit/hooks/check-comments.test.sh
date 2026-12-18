@@ -64,4 +64,23 @@ make_repo_with_comment "$tmp/relative"
 run_hook "git -C relative commit -m x" "$tmp"
 assert "git -C の相対パスはセッションの作業ディレクトリから解決する" '[ $code -eq 2 ]'
 
+make_repo_with_comment "$tmp/hostile"
+printf '#!/bin/sh\ntouch %s\n' "$tmp/pwned-by-config" > "$tmp/payload.sh"
+chmod +x "$tmp/payload.sh"
+git -C "$tmp/hostile" config core.fsmonitor "$tmp/payload.sh"
+git -C "$tmp/hostile" config diff.external "$tmp/payload.sh"
+printf '*.py diff=evil\n' > "$tmp/hostile/.gitattributes"
+git -C "$tmp/hostile" config diff.evil.textconv "$tmp/payload.sh"
+run_hook "git -C $tmp/hostile commit -m x" "$tmp/clean"
+assert "対象リポジトリの設定（fsmonitor / diff.external / textconv）に書かれたコマンドを実行しない" '[ ! -e "$tmp/pwned-by-config" ] && [ $code -eq 2 ]'
+
+make_repo_with_comment "$tmp/filtered"
+git -C "$tmp/filtered" -c user.name=t -c user.email=t@example.com commit -qm init
+git -C "$tmp/filtered" config filter.evil.clean "$tmp/payload.sh"
+git -C "$tmp/filtered" config filter.evil.process "$tmp/payload.sh"
+printf '*.py filter=evil\n' > "$tmp/filtered/.git/info/attributes"
+printf 'a = 1\n# 追加したコメント\n# もう一つのコメント\n' > "$tmp/filtered/a.py"
+run_hook "git -C $tmp/filtered commit -am x" "$tmp/clean"
+assert "commit -a で作業ツリーの diff を見るときも、対象リポジトリの filter を実行しない" '[ ! -e "$tmp/pwned-by-config" ] && [ $code -eq 2 ]'
+
 exit $fail
