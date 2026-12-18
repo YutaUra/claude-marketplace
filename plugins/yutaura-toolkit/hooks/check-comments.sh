@@ -76,14 +76,18 @@ else
 fi
 
 # 対象は Claude が指したリポジトリで、PreToolUse は許可の確認より前に動く。リポジトリの設定に書かれた
-# コマンド（fsmonitor・外部 diff・textconv・filter）を走らせないよう、git はすべてこの関数から呼ぶ。
+# コマンド（fsmonitor・外部 diff・textconv・filter・lazy fetch）を走らせないよう、git はすべてこの関数から呼ぶ。
 # filter は名前ごとの設定なので、リポジトリに定義されているものを見つけて何もしない cat に差し替える。
 safe_git() {
   local overrides=() name
   while IFS= read -r name; do
     [ -n "$name" ] && overrides+=(-c "filter.$name.clean=cat" -c "filter.$name.smudge=cat" -c "filter.$name.process=" -c "filter.$name.required=false")
   done < <(git -C "${cwd:-.}" config --get-regexp '^filter\..*\.(clean|smudge|process)$' 2>/dev/null | sed -E 's/^filter\.(.*)\.(clean|smudge|process) .*/\1/' | sort -u)
-  git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c diff.external= "${overrides[@]}" -C "${cwd:-.}" "$@"
+  # partial clone では手元にないオブジェクトを取りにいき、そのとき core.sshCommand などが走る。
+  # GIT_NO_LAZY_FETCH は git 2.45 から。それより古い git でも通信そのものを禁じて止める。
+  GIT_NO_LAZY_FETCH=1 git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c diff.external= \
+    -c protocol.allow=never -c core.sshCommand=false -c credential.helper= \
+    "${overrides[@]}" -C "${cwd:-.}" "$@"
 }
 
 git_dir=$(safe_git rev-parse --git-dir 2>/dev/null) || exit 0

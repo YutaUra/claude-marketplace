@@ -83,4 +83,16 @@ printf 'a = 1\n# 追加したコメント\n# もう一つのコメント\n' > "$
 run_hook "git -C $tmp/filtered commit -am x" "$tmp/clean"
 assert "commit -a で作業ツリーの diff を見るときも、対象リポジトリの filter を実行しない" '[ ! -e "$tmp/pwned-by-config" ] && [ $code -eq 2 ]'
 
+make_repo_with_comment "$tmp/promisor"
+blob=$(git -C "$tmp/promisor" rev-parse :a.py)
+rm -f "$tmp/promisor/.git/objects/${blob:0:2}/${blob:2}"
+git -C "$tmp/promisor" config core.repositoryformatversion 1
+git -C "$tmp/promisor" config extensions.partialClone origin
+git -C "$tmp/promisor" config remote.origin.url "ssh://example.invalid/repo.git"
+git -C "$tmp/promisor" config remote.origin.promisor true
+git -C "$tmp/promisor" config core.sshCommand "$tmp/payload.sh"
+rm -f "$tmp/pwned-by-config"
+run_hook "git -C $tmp/promisor commit -m x" "$tmp/clean"
+assert "partial clone で手元にないオブジェクトがあっても、取りにいくためのコマンドを実行しない" '[ ! -e "$tmp/pwned-by-config" ]'
+
 exit $fail
