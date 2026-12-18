@@ -33,7 +33,8 @@ skills / agents / hooks を含む。今後 commands も必要に応じて追加�
 | `project-manager-mode` | ユーザーが product 側、Claude が project manager という分業で働く。調査は読み取り専用サブエージェントに本体ディレクトリで、修正は worktree を切って実装役に委譲。件ごとに「決裁が要るか」を判定し、要らないものは全体のまとめを待たず単独で直し、要るものは実装を進めず「それ単体で決められる形」に整えて返す。判断待ちが溜まるときは会話ではなくファイルで非同期にやり取りする。完了時は未実施の検証まで含めた 5 点で報告し、未確認の累積・PR の状態・ブランチの土台といった「自分は知っているが外から見えない状態」を可視化する |
 | `pnpm-best-practices` | pnpm v11 / v12 のベストプラクティス。供給網対策（`minimumReleaseAge` / `trustPolicy` / `strictDepBuilds` + `allowBuilds` / `blockExoticSubdeps`）を最初の install より前に `pnpm-workspace.yaml` に書く、`autoDedupe` / `saveTypes`（v12.6）、設定の置き場所（yaml と `.npmrc` の分担）、lockfile / CI / Docker の運用、廃止済み設定名の回避 |
 | `wireframe` | ローファイ・ワイヤーフレームを作る。決めたい問いから成果物（breadboard / thumbnail ボード / 1 画面 / wireflow）を選び、PC・モバイルの作法（実寸・親指の届く範囲・幅ごとのナビの入れ物）で描く。構造の違う案を出し、注釈で「なぜ」を残す。出力は既定で単一 HTML、必要に応じて Storybook / ASCII / SVG の reference を読み込む |
-| `ux-design` | UX 設計・UX レビュー。「誰が、どの状況で、何を達成したいか」から出発し、クリック数ではなく interaction cost（読む・探す・覚える・入力する・待つの合計）でフローを比べる。外れた道（エラー・取り消し・待ち・空/権限なし/オフライン）、文言、アクセシビリティ、ダークパターンまで決める。レビューは目標の確定 → 証拠ごとに主張を限定 → cognitive walkthrough → 候補の検証と統合 → 重大度順・件数上限つきで返し、却下した候補と未検証も明記する。3 クリックルール・7±2 などの俗説を根拠にしない。画面の配置は wireframe に渡す |
+| `ux-design` | UX 設計・UX レビュー。「誰が、どの状況で、何を達成したいか」から出発し、クリック数ではなく interaction cost（読む・探す・覚える・入力する・待つの合計）でフローを比べる。外れた道（エラー・取り消し・待ち・空/権限なし/オフライン）、文言、アクセシビリティ、ダークパターンまで決める。レビューは目標の確定 → 証拠ごとに主張を限定 → cognitive walkthrough → 候補の検証と統合 → 重大度順・件数上限つきで返し、却下した候補と未検証も明記する。3 クリックルール・7±2 などの俗説を根拠にしない。構造・ラベル体系は information-architecture で先に決め、画面の配置は wireframe に渡す |
+| `information-architecture` | 情報アーキテクチャ（IA）の設計・レビュー。サイト・アプリ・docs・wiki・Claude Code の設定群の、分け方・ラベル・ナビ・検索・語彙を決める。『情報アーキテクチャ 第4版』の原則を言い換え、2026 年時点の読み替えと文書群・設定への当てはめを足したもの。フロー・文言は ux-design、画面配置は wireframe に渡し、tuning / claude-code-rules / repo-kickoff からは文書群・設定の分け方で呼ばれる |
 | `data-visualization` | データ可視化の手法を選ぶ・設計する・レビューする。「誰が、どの判断のために、何を読み取るか」を 1 文にしてから、問いの種類（比較 / 構成比 / 分布 / 不確実性 / 時系列 / 関係 / 集合 / 階層 / ネットワーク / フロー / 地理 / 監視）とデータの形で手法を絞る。120 を超える手法の目的・向くデータ・メリット・デメリット・注意点・バリエーション・代替をカテゴリ別の reference に持ち、知覚研究に基づく軸・色・注釈・アクセシビリティ・誤解を招く表現の原則と、KPI カード・ダッシュボード・状態設計を含む。人が眺める用に、見本図・検索・パーマリンク付きの単一 HTML のパターンブック（`references/pattern-book.html`）も同梱。wireframe / ux-design でグラフを含む画面を扱うときにも参照する |
 | `review-refine-loop` | 成果物（コード変更 / skill / ドキュメント / 設計案 等）を「多角レビュー → MUST/WANT/NIT 分類 → 妥当性検証 → 修正 → 再レビュー」のループで、妥当な指摘が尽きるまで収束させる。発散（最上位モデル）・検証・修正を別モデルに分担し、1 ラウンドにつき各カテゴリ 1 件だけ処理して修正同士の干渉を防ぐ。棄却/保留リストの持ち回り、エージェント失敗と収束の区別、振動検出で「直したつもりで終わる」を防ぐ |
 | `fresh-branch` | `/fresh-branch [name]` で起動する（ユーザー起動専用、`disable-model-invocation`）。fetch 直後の `origin/<default>`（`ls-remote --symref` で main / develop などを判定）から `--no-track` で新しいブランチを切って switch する。未コミットの変更があれば止まって確認。名前は引数か、作業内容から `chore/xxx` 形式で自動で付ける |
@@ -156,7 +157,10 @@ auto-update を有効にしない場合、または即時反映したい場合:
 │   │       ├── comment-cleanup/
 │   │       ├── data-visualization/
 │   │       ├── decision-council/
+│   │       ├── eval-driven-tuning/
+│   │       ├── fresh-branch/
 │   │       ├── gh-stack/                # github/gh-stack から vendor
+│   │       ├── information-architecture/
 │   │       ├── keepa-price-history/
 │   │       ├── playwright-cli/
 │   │       ├── pnpm-best-practices/

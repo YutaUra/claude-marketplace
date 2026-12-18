@@ -46,6 +46,8 @@ docs/
 
 `直近の変更 ADR` は ADR 作成後に該当ファイルへのリンクを書く。初版時は「なし（初版）」。
 
+H1 の直後の 1 文に、何の文書かと上位の文書へのリンクを書く（どの文書にも検索やリンクで直接着地されるため）。charter / plan / architecture のテンプレートでは、この 1 文が `上位: [docs/README.md](README.md)` を持つ。
+
 ---
 
 ## README.md テンプレート
@@ -194,7 +196,7 @@ direnv allow                      # nix devShell と .env / .env.local を有効
 
 # Charter — {プロジェクト名}
 
-このプロジェクトのアイデンティティを定義する文書。**変更には ADR が必須**。
+このプロジェクトのアイデンティティを定義する文書。**変更には ADR が必須**。上位: [docs/README.md](README.md)
 
 ## 存在意義 (Why)
 
@@ -261,7 +263,7 @@ direnv allow                      # nix devShell と .env / .env.local を有効
 
 # Plan — {プロジェクト名}
 
-このプロジェクトの段階的な計画。フェーズの進行や見直しに応じて更新される。
+このプロジェクトの段階的な計画。フェーズの進行や見直しに応じて更新される。上位: [docs/README.md](README.md)
 
 ## 現在のフェーズ
 
@@ -327,7 +329,7 @@ direnv allow                      # nix devShell と .env / .env.local を有効
 
 # Architecture — {プロジェクト名}
 
-このプロジェクトの技術構成と設計判断。実装に追従して自由に更新する。重要な設計判断は `decisions/` に ADR として記録する。
+このプロジェクトの技術構成と設計判断。実装に追従して自由に更新する。重要な設計判断は `decisions/` に ADR として記録する。上位: [docs/README.md](README.md)
 
 ## 全体構成
 
@@ -617,6 +619,7 @@ skill 実行時、以下を確認してから完了とする:
 
 - [ ] 必須項目（🔴）の充足率 >= 50%
 - [ ] 全 docs/ ファイルに Stability ヘッダ + 最終更新日が記載されている
+- [ ] charter / plan / architecture の H1 直後の 1 文に、何の文書か・上位の文書へのリンクがある
 - [ ] README.md から docs/ への相互リンクがある
 - [ ] docs/README.md が読む順序を案内している
 - [ ] CLAUDE.md と README.md / charter.md の内容が重複していない

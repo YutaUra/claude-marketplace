@@ -1,0 +1,82 @@
+[
+  {
+    "query": "docs が散らかってきたので整理したい",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "タグが増えすぎて、同じ意味のタグがいくつもある",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "アプリ全体の画面一覧を決めたい",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "ヘルプの記事が見つからないと言われる",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "サイトの導線を設計して",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "skill が 2 つあって、どっちが発火するかぶれる。担当を切り直したい",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "社内 wiki のカテゴリ分けで揉めている。どう分ければいい？",
+    "should_trigger": true,
+    "expected_skill": "information-architecture"
+  },
+  {
+    "query": "購入までの導線を考えて",
+    "should_trigger": false,
+    "expected_skill": "ux-design"
+  },
+  {
+    "query": "LP のページ構成を考えて",
+    "should_trigger": false,
+    "expected_skill": "wireframe"
+  },
+  {
+    "query": "この画面の画面構成を考えて",
+    "should_trigger": false,
+    "expected_skill": "wireframe"
+  },
+  {
+    "query": "会員登録フォームのエラーメッセージを直して",
+    "should_trigger": false,
+    "expected_skill": "ux-design"
+  },
+  {
+    "query": "sitemap.xml を生成して",
+    "should_trigger": false,
+    "expected_skill": null
+  },
+  {
+    "query": "この util 関数をどのディレクトリに置く？",
+    "should_trigger": false,
+    "expected_skill": null
+  },
+  {
+    "query": "次から日本語で返して",
+    "should_trigger": false,
+    "expected_skill": "tuning"
+  },
+  {
+    "query": "rules を追加したい",
+    "should_trigger": false,
+    "expected_skill": "claude-code-rules"
+  },
+  {
+    "query": "この README を読みやすくして",
+    "should_trigger": false,
+    "expected_skill": "natural-japanese"
+  }
+]

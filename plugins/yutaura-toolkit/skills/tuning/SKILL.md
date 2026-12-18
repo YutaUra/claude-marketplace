@@ -3,7 +3,7 @@ name: tuning
 description: >
   Claude の振る舞いをユーザーの好みに合わせて調整する。フィードバックや要望を分析し、最適な設定ファイル（skills, rules, CLAUDE.md）を特定して更新案を提示する。Use when:
   (1) Claude の振る舞いを変えたいとき（「次からこうして」「こうなって欲しい」「これはやめて」）, (2) 既存の skill・rules・CLAUDE.md を改善・整理したいとき, (3)
-  新しいルールや方針を追加したいとき, (4) 設定の整理統合やリファクタリングをしたいとき
+  新しいルールや方針を追加したいとき, (4) 設定の整理統合やリファクタリングをしたいとき。複数の skill / rules の担当範囲の切り直しそのものを頼まれたときは information-architecture が入口（この skill の作業中に分け方・名前を決める場面では information-architecture skill を呼ぶ）。
 ---
 
 # Tuning
@@ -77,6 +77,7 @@ description: >
 - **保守性**: 設定が複雑になりすぎないか？既存設定の更新で済まないか？
 - **副作用**: 意図しない振る舞いの変化が起きないか？他の作業フローに影響しないか？
 - **可逆性**: 問題があった場合に簡単に戻せるか？
+- **見つけやすさ**: skill や rule を足す・直すとき、既存の description と同じ依頼文で発火しないか？ 名前とトリガー語は、ユーザーが実際に使った言い回しか？ 隣の skill との境界を両方の description に書いたか？（迷ったら information-architecture skill を呼ぶ。基準は同 skill の `references/docs-and-config.md`）
 
 **重要**: フィードバックを鵜呑みにしない。ユーザーの要望が既存の良い慣行と矛盾する場合、その旨を率直に伝え、代替案を提示する。
 
@@ -119,10 +120,12 @@ description: >
 - **肥大化の分割**: 大きくなりすぎた設定ファイルを分割する（rules: 500行超、skills: 500行超）
 - **陳腐化の除去**: 使われなくなったルールやスキルの削除を提案する
 - **階層の最適化**: プロジェクト固有の設定がユーザーレベルにある場合の移動を提案する
+- **担当の重なりの解消**: 同じ依頼で 2 つ以上の skill が発火しうるなら、担当範囲を切り直すか、片方を呼ぶ側・呼ばれる側にする
 
 ## 連携するスキル
 
 - **claude-code-rules**: ルールファイルの詳細フォーマット・作成手順
 - **skill-creator**: スキルの詳細な作成・パッケージング手順
+- **information-architecture**: 設定群の分け方・名前・description の重なりを見直すとき（基準は information-architecture skill の `references/docs-and-config.md`）
 
 新規ルール作成時は `claude-code-rules` を、新規スキル作成時は `skill-creator` を併用する。

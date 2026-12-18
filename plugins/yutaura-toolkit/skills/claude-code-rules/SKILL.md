@@ -1,6 +1,10 @@
 ---
 name: claude-code-rules
-description: Claude Code の rules ファイル（.claude/rules/*.md）を作成・改善するためのスキル。新規プロジェクトへの rules 導入、既存 rules の分析・リファクタリング、条件付きルールの設計に使用。「rules を作成したい」「CLAUDE.md を整理したい」「ルールを追加したい」といった要求時にトリガー。
+description: >
+  Claude Code の rules ファイル（.claude/rules/*.md）を作成・改善するためのスキル。
+  Use when: (1) 新規プロジェクトに rules を導入するとき、(2) 既存 rules の分析・リファクタリングや条件付きルールの設計をするとき、
+  (3)「rules を作成したい」「CLAUDE.md を整理したい」「ルールを追加したい」と言われたとき。
+  rules 全体の分け方・命名の設計し直しそのものは information-architecture の担当（rules の作成・改善の途中で必要になったら呼ぶ）。
 ---
 
 # Claude Code Rules Creator
@@ -109,6 +113,8 @@ wc -l .claude/rules/*.md
 | description が曖昧 | 第三人称 + トリガー条件に修正 |
 | 具体例がない | Good/Bad パターンを追加 |
 | paths が広すぎる | より限定的なパターンに |
+| 同じ規約が複数の rules / CLAUDE.md に書かれている | 1 か所を正として残し、他からはリンクする（片方だけ更新されて食い違うため） |
+| `misc.md` / `other.md` のような余りの受け皿がある | 中身をトピック別のファイルへ振り分ける。受け皿は、分け方が定まっていない兆候 |
 
 ### Step 3: リファクタリング
 
@@ -116,6 +122,10 @@ wc -l .claude/rules/*.md
 - 1ファイル = 1トピック
 - ファイル名は内容を明確に表す（`testing.md`, `api-design.md`）
 - サブディレクトリで分類可能（`frontend/`, `backend/`）
+- 同じ階層で分け方の切り口を混ぜない（`frontend/` と `backend/` の横に `2024-migration.md` や `misc.md` を並べない）
+- 用語は 1 つに決める。同じものを rules ごとに別の名前で呼ぶと、Claude は別物として読む
+
+分け方・名前の付け方をまとめて見直すときは **information-architecture skill** を呼ぶ（基準は同 skill の `references/docs-and-config.md`）。
 
 ## paths パターン早見表
 
@@ -142,7 +152,7 @@ wc -l .claude/rules/*.md
 
 ```
 .claude/rules/
-├── general/
+├── conventions/
 │   ├── code-style.md
 │   └── git-workflow.md
 ├── frontend/

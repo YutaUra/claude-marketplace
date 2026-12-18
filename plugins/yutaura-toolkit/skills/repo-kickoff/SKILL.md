@@ -1,9 +1,9 @@
 ---
 name: repo-kickoff
 description: >
-  新規リポジトリの立ち上げ時に、存在意義・スコープ・ロードマップ・成功条件などを多角的にヒアリングし、README.md / docs/ 配下の設計文書（charter / roadmap /
-  architecture）/ CLAUDE.md を体系的に整備する。文書を「揺るがない部分」と「揺らぎ得る部分」に分離して保守性を高めるのが特徴。Use when: (1)
-  新しいリポジトリを作成した直後、(2) 既存リポジトリの目的やロードマップを整理し直したいとき、(3) 「このリポジトリって結局何のためにあるんだっけ」が曖昧になったとき。
+  新規リポジトリの立ち上げ時に、存在意義・スコープ・ロードマップ・成功条件などを多角的にヒアリングし、README.md / docs/ 配下の設計文書（charter / plan /
+  architecture / decisions）/ CLAUDE.md を体系的に整備する。文書を「揺るがない部分」と「揺らぎ得る部分」に分離して保守性を高めるのが特徴。Use when: (1)
+  新しいリポジトリを作成した直後、(2) 既存リポジトリの目的やロードマップを整理し直したいとき、(3) 「このリポジトリって結局何のためにあるんだっけ」が曖昧になったとき。docs/ の文書群の分け方・名前・入口の設計し直しそのものは information-architecture の担当（この skill の作業中に必要になったら呼ぶ）。
 ---
 
 # Repo Kickoff
@@ -101,6 +101,7 @@ ADR は **「アーキテクチャ上重要な決定」** を context / decision
 - 内容が薄ければ docs/ 分割せず README.md / CLAUDE.md に節として含める
 - 視点 9（AI 協働）は CLAUDE.md にのみ書く（README に混ぜない）
 - 不変系の情報は charter.md にのみ書く（重複させない）
+- 既存リポジトリの再整理で docs/ に文書が多い・増えていく見込みがあるときは、分け方と名前の付け方を **information-architecture skill** で決める（基準は同 skill の `references/docs-and-config.md`）（同じ階層で切り口を混ぜない、`misc` や `notes` のような余りの受け皿を作らない、ファイル名は読み手が探す言葉にする）
 
 ### Step 5: 出力生成
 
@@ -119,7 +120,7 @@ ADR は **「アーキテクチャ上重要な決定」** を context / decision
 2. **空欄を残さない**: 未定項目は `TBD（次回更新時に決定）` のように明示する
 3. **相互リンク**: README → docs/、docs/ 同士もリンクで繋ぐ
 4. **AI 協働文脈は CLAUDE.md に集約**: ドメイン用語・触れてほしくない領域などは CLAUDE.md に
-5. **docs/README.md を生成**: 各 docs/ ファイルの役割と読む順序を案内
+5. **docs/README.md を生成**: 各 docs/ ファイルの役割・読む順序・いつ読むかを 1 行ずつ案内する。どの文書にも検索やリンクで直接着地されるので、charter / plan / architecture の H1 直後の 1 文にも、何の文書か・上位の文書へのリンクを書く
 
 ### Step 6: 開発環境 scaffold の生成
 
@@ -189,8 +190,10 @@ ADR は **「アーキテクチャ上重要な決定」** を context / decision
 - **charter.md を ADR なしで書き換える**: 不変領域の変更は必ず ADR で履歴を残す
 - **既存の依存管理を無視して flake を足す**: mise / devcontainer 等が既にあるなら重複させない（Step 6 の既存スタック優先ルール）
 - **architecture.md と ADR で同じ決定を二重管理**: ADR は「決定の根拠」、architecture.md は「現状の構成」。ADR から architecture.md にリンクするだけにする
+- **置き場所の決まらない文書の受け皿を作る**: `docs/misc.md` や `docs/notes/` は、区分の切り口が定まっていない兆候で、そこから崩れる。新しい文書の置き場所が一意に決まる構成にする
 
 ## 連携するスキル
 
 - **claude-code-rules**: プロジェクト固有のルール（`.claude/rules/`）を別途整備する場合に併用
 - **tuning**: 既に立ち上げ済みのリポジトリの設定を後から調整する場合
+- **information-architecture**: docs/ や wiki の文書が増えて、分け方・名前・入口を設計し直す場合
