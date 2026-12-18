@@ -1,6 +1,6 @@
 {
   "name": "yutaura-private",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "yutaura's private-profile Claude Code plugin. Bundles skills that depend on tooling only installed in the nix-darwin private profile (openai-decisions, glb-viewer: a three.js viewer for .glb models, tailnet-share: publishes HTML to the tailnet via ~/public_html served by tailscale serve on linux-pc).",
   "author": {
     "name": "yutaura"

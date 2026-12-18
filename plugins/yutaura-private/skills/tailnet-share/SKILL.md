@@ -3,7 +3,7 @@ name: tailnet-share
 description: >
   Claude が作った HTML（レポート・図・比較表・モック・3D ビューアなど）を ~/public_html に置き、
   tailscale serve 経由で tailnet の中だけに公開して、ユーザーが手元の iPhone / Mac のブラウザで開ける URL を返す。
-  ~/public_html が tailscale serve の :8444 で配信されている環境（linux-pc）専用で、最初にそれを確かめ、
+  ~/public_html が tailscale serve で配信されている環境（linux-pc）専用で、最初にそれを確かめ、
   無い環境（Mac・コンテナなど）では使えないと伝える。
   Use when: (1)「スマホで見たい」「iPhone / Mac のブラウザで開きたい」「URL で見せて」「リンクちょうだい」と言われたとき、
   (2) 作った HTML が Moshi のインライン表示に収まらない（512 KB 超・複数ファイル・後で開き直したい）とき、
@@ -22,28 +22,31 @@ description: >
 ## 1. 使える環境か確かめ、URL の土台を作る
 
 ```bash
-base_url=$(python3 -I - <<'PY'
-import json, os, subprocess, sys
+eval "$(python3 -I - <<'PY'
+import json, os, shlex, subprocess, sys
 root = os.path.expanduser("~/public_html")
-def run_json(*args):
-    return json.loads(subprocess.run(["tailscale", *args, "--json"], capture_output=True, text=True, check=True).stdout or "{}")
+local_proxy = "http://127.0.0.1:9340"  # 一覧を出すサーバー（public-html-index）
 try:
-    web = run_json("serve", "status").get("Web", {})
-    handlers = [h.get("Handlers", {}).get("/", {}) for key, h in web.items() if key.endswith(":8444")]
-    # ディレクトリの直接配信（Path）と、一覧を出すサーバー（public-html-index）経由の両方を受け付ける
-    served = any(h.get("Path") == root or h.get("Proxy") == "http://127.0.0.1:9340" for h in handlers)
-    if not (os.path.isdir(root) and served):
-        sys.exit("この環境では ~/public_html が tailscale serve の :8444 で配信されていない")
-    host = run_json("status")["Self"]["DNSName"].rstrip(".")
+    status = json.loads(subprocess.run(["tailscale", "serve", "status", "--json"], capture_output=True, text=True, check=True).stdout or "{}")
 except (OSError, subprocess.CalledProcessError) as error:
     sys.exit(f"tailscale の状態を読めない: {error}")
-print(f"https://{host}:8444")
+# Tailscale Service（svc:）として公開している分と、ノード自身のホスト名で公開している分の両方を探す
+webs = [status.get("Web", {})] + [svc.get("Web", {}) for svc in status.get("Services", {}).values()]
+for web in webs:
+    for hostport, conf in web.items():
+        handler = conf.get("Handlers", {}).get("/", {})
+        if os.path.isdir(root) and (handler.get("Proxy") == local_proxy or handler.get("Path") == root):
+            host, _, port = hostport.rpartition(":")
+            base = f"https://{host}" if port == "443" else f"https://{hostport}"
+            print(f"base_url={shlex.quote(base)} serve_host={shlex.quote(host)}")
+            sys.exit(0)
+sys.exit("この環境では ~/public_html が tailscale serve で配信されていない")
 PY
-) || echo "使えない"
+)" || echo "使えない"
 ```
 
 - 失敗したら、この方法では見せられないとユーザーに伝える。勝手に `tailscale serve` の設定を足したり変えたりしない（他のポートを使っている設定を壊しうる）
-- ホスト名は書き込まない。tailnet の名前はマシンごとに違い、このリポジトリは public でもあるため、必ず実行時に `.Self.DNSName` から取る
+- ホスト名は書き込まない。tailnet の名前やどの名前で公開しているかは環境ごとに違い、このリポジトリは public でもあるため、必ず実行時に `tailscale serve status --json` から取る
 
 ## 2. 一意なディレクトリに置く
 
@@ -66,8 +69,11 @@ cp -r ./out/. "$dir"/           # 入口は index.html にする
 
 ```bash
 url="$base_url/$(basename "$dir")/"
-curl -sS -o /dev/null -w '%{http_code}\n' "$url"
+curl -sS -o /dev/null -w '%{http_code}\n' -H "Host: $serve_host" "http://127.0.0.1:9340/$(basename "$dir")/"
 ```
+
+`$url` を直接 curl しない。Tailscale Service（svc:）として公開している場合、公開しているマシン自身からは自分の Service に届かず timeout になるため。
+代わりに、serve の転送先（一覧を出すサーバー）へ、serve と同じ `Host` を付けて問い合わせる（サーバーは想定外の Host を拒否する）。
 
 200 でなければ URL を渡さず、原因（置き場所・パーミッション・serve の設定）を調べる。
 200 なら `url` をユーザーに渡す。中身が想定どおりかは、ヘッドレスブラウザでスクリーンショットを撮って確かめられる。
