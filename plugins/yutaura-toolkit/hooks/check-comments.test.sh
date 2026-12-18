@@ -40,4 +40,28 @@ printf 'import pathlib\npathlib.Path(%s).touch()\n' "'$tmp/pwned'" > "$tmp/evil/
 (cd "$tmp/evil" && run_hook "git commit -m x" "$tmp/repo")
 assert "カレントディレクトリに置かれた json.py を import しない" '[ ! -e "$tmp/pwned" ]'
 
+make_repo_with_comment() {
+  git init -q "$1"
+  printf 'a = 1\n# 追加したコメント\n' > "$1/a.py"
+  git -C "$1" add a.py
+}
+git init -q "$tmp/clean"
+
+make_repo_with_comment "$tmp/by-c"
+run_hook "git -C $tmp/by-c commit -m x" "$tmp/clean"
+assert "git -C で指したリポジトリの diff を見てブロックする" '[ $code -eq 2 ] && [[ "$out" == *"comment-cleanup"* ]]'
+assert "ブロックした印は git -C で指したリポジトリに置く" '[ -e "$tmp/by-c/.git/comment-cleanup-checked-commit" ] && [ ! -e "$tmp/clean/.git/comment-cleanup-checked-commit" ]'
+
+make_repo_with_comment "$tmp/by-cd"
+run_hook "cd $tmp/by-cd && git add -A && git commit -m x" "$tmp/clean"
+assert "cd で移ったリポジトリの diff を見てブロックする" '[ $code -eq 2 ]'
+
+make_repo_with_comment "$tmp/session"
+run_hook "git -C $tmp/clean commit -m x" "$tmp/session"
+assert "セッションのリポジトリにコメントがあっても、git -C で指したリポジトリが無関係なら通す" '[ $code -eq 0 ] && [ ! -e "$tmp/session/.git/comment-cleanup-checked-commit" ]'
+
+make_repo_with_comment "$tmp/relative"
+run_hook "git -C relative commit -m x" "$tmp"
+assert "git -C の相対パスはセッションの作業ディレクトリから解決する" '[ $code -eq 2 ]'
+
 exit $fail

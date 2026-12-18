@@ -10,14 +10,56 @@ set -u
 
 input=$(cat)
 
-# cmd はスペースを含むため行区切りで受け取る（1行目: cmd, 2行目: cwd）
+# cmd はスペースを含むため行区切りで受け取る（1行目: cmd, 2行目: 対象のリポジトリ）
+# 対象をセッションの cwd だけで決めない理由: git -C <dir> や cd <dir> && で別のリポジトリを
+# commit すると、無関係なリポジトリの diff で判定し、印もそちらに置いてしまうため。
 parsed=$(printf '%s' "$input" | python3 -I -c '
-import json, sys
+import json, os, re, shlex, sys
+
+def resolve(base, path):
+    return os.path.normpath(os.path.join(base, os.path.expanduser(path)))
+
+def target_dir(cmd, cwd):
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|")
+        lex.whitespace_split = True
+        tokens = list(lex)
+    except ValueError:
+        return cwd
+    segments, seg = [], []
+    for t in tokens + [";"]:
+        if t and set(t) <= set(";&|"):
+            segments.append(seg)
+            seg = []
+        else:
+            seg.append(t)
+    cur = cwd
+    for seg in segments:
+        while seg and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[0]):
+            seg = seg[1:]
+        if len(seg) >= 2 and seg[0] == "cd":
+            cur = resolve(cur, seg[1])
+            continue
+        if not seg or seg[0] != "git":
+            continue
+        repo, i = cur, 1
+        while i < len(seg) and seg[i].startswith("-"):
+            if seg[i] == "-C" and i + 1 < len(seg):
+                repo = resolve(repo, seg[i + 1])
+                i += 2
+            elif seg[i] in ("-c", "--git-dir", "--work-tree") and i + 1 < len(seg):
+                i += 2
+            else:
+                i += 1
+        if i < len(seg) and seg[i] in ("commit", "push"):
+            return repo
+    return cur
+
 d = json.load(sys.stdin)
 cmd = d.get("tool_input", {}).get("command", "")
-cwd = d.get("cwd", "")
+cwd = d.get("cwd", "") or "."
 print(cmd.replace("\n", " "))
-print(cwd)
+print(target_dir(cmd, cwd))
 ' 2>/dev/null) || exit 0
 cmd=$(printf '%s\n' "$parsed" | sed -n 1p)
 cwd=$(printf '%s\n' "$parsed" | sed -n 2p)
@@ -25,9 +67,9 @@ cwd=$(printf '%s\n' "$parsed" | sed -n 2p)
 [ -z "${cmd:-}" ] && exit 0
 
 # git commit / git push を含むコマンドのみ対象（メッセージ文字列内の誤検知は許容）
-if printf '%s' "$cmd" | grep -qE '(^|[;&|[:space:]])git([[:space:]]+-[^[:space:]]+)*[[:space:]]+commit\b'; then
+if printf '%s' "$cmd" | grep -qE '(^|[;&|[:space:]])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+commit\b'; then
   mode="commit"
-elif printf '%s' "$cmd" | grep -qE '(^|[;&|[:space:]])git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push\b'; then
+elif printf '%s' "$cmd" | grep -qE '(^|[;&|[:space:]])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+push\b'; then
   mode="push"
 else
   exit 0
