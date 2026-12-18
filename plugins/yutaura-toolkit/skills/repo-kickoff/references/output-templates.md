@@ -11,7 +11,8 @@
 ```
 flake.nix / flake.lock           ← 開発依存の固定（nix devShell）
 .envrc                           ← direnv: use flake + dotenv_if_exists
-.env.example                     ← 環境変数の雛形
+.env                             ← 共有する非秘匿の環境変数（commit する）
+.env.local.example               ← .env.local（秘匿値・個人の上書き）の雛形
 .worktreeinclude                 ← worktree にコピーする gitignore 対象ファイル
 README.md                        ← 外部向け（プロジェクトの顔）
 CLAUDE.md                        ← AI 協働の文脈
@@ -61,8 +62,8 @@ docs/
 ## クイックスタート
 
 \`\`\`sh
-direnv allow          # nix devShell と .env を有効化（初回のみ）
-cp .env.example .env  # 自分の環境の値を記入
+cp .env.local.example .env.local  # 秘匿値（API キーなど）を記入
+direnv allow                      # nix devShell と .env / .env.local を有効化（初回のみ）
 {セットアップコマンド}
 \`\`\`
 
@@ -131,7 +132,7 @@ cp .env.example .env  # 自分の環境の値を記入
 ## 開発環境
 
 - **ツールを追加するとき**: `flake.nix` の `devShells.default` の `packages` へ。グローバルインストールはしない
-- **環境変数を増やすとき**: `.env.example` にキーと説明だけ追記する（非秘匿値は `.env`、秘匿値は `.env.local`）
+- **環境変数を増やすとき**: 非秘匿値は `.env` に値ごと追記して commit する。秘匿値は `.env.local.example` にキーと説明だけ追記し、値は各自の `.env.local` に書く（`.env` に秘匿値を書かない）
 - **worktree で足りないファイルがあるとき**: `.worktreeinclude` に追記する
 
 構成の詳細は [docs/architecture.md](docs/architecture.md) を参照。
@@ -356,9 +357,9 @@ cp .env.example .env  # 自分の環境の値を記入
 |----------|------|
 | `flake.nix` / `flake.lock` | 言語ランタイム・CLI ツールの固定。追加は `devShells.default` の `packages` へ |
 | `.envrc` | `use flake` で devShell 有効化 + `dotenv_if_exists` で `.env` / `.env.local` 読み込み |
-| `.env` | 非秘匿の環境差分（ポート番号、クラウド CLI のプロファイル名など）。gitignore |
-| `.env.local` | 秘匿値（API キー・トークン）。gitignore |
-| `.env.example` | 上記 2 つの雛形。キーと説明のみ |
+| `.env` | commit してよい非秘匿値（ポート番号、クラウド CLI のプロファイル名など）。commit してチームで共有する |
+| `.env.local` | 秘匿値（API キー・トークン）と個人ごとの上書き。gitignore |
+| `.env.local.example` | `.env.local` の雛形。キーと説明のみ。commit する |
 | `.worktreeinclude` | worktree 作成時にコピーする gitignore 対象ファイルの列挙 |
 
 ## 主要な設計判断
@@ -502,7 +503,7 @@ Michael Nygard 形式の Architecture Decision Record (ADR) を `docs/decisions/
 
 ## 開発環境 scaffold テンプレート
 
-`flake.nix` / `.envrc` / `.env.example` / `.worktreeinclude` / `.gitignore` の 5 点セット。
+`flake.nix` / `.envrc` / `.env` / `.env.local.example` / `.worktreeinclude` / `.gitignore` の 6 点セット。
 適用条件は SKILL.md Step 6 を参照。
 
 ### flake.nix
@@ -546,9 +547,9 @@ Michael Nygard 形式の Architecture Decision Record (ADR) を `docs/decisions/
 ```bash
 use flake
 
-# 環境差分の値を読む。.env → .env.local の順で、後勝ち。
-#   .env       — 非秘匿（ポート番号、クラウド CLI のプロファイル名 など）
-#   .env.local — 秘匿値（API キー, トークン など）
+# 環境変数を読む。.env → .env.local の順で、後勝ち。
+#   .env       — 共有する非秘匿値（commit する）
+#   .env.local — 秘匿値と個人ごとの上書き（gitignore）
 # dotenv_if_exists を使う理由: ファイルが無くても direnv が壊れず、
 # KEY=VALUE を読むだけでシェル実行しないため source より安全。
 dotenv_if_exists .env
@@ -563,18 +564,23 @@ if has nix; then
 fi
 ```
 
-### .env.example
+### .env
 
 ```bash
-# キーと説明だけを置き、実値は書かない。cp .env.example .env して値を入れる。
-# 全行をコメントアウトしておく理由: そのまま cp しても秘匿キーが .env に有効な形で
-# 入らず、非秘匿（.env）と秘匿（.env.local）の分離が初回セットアップで壊れない。
+# commit してチームで共有する環境変数。秘匿値（API キー・トークン）は書かない。
+# 秘匿値と個人ごとの上書きは .env.local へ（gitignore 済み。キーは .env.local.example を参照）。
 
-# ── .env に書く（非秘匿の環境差分）──
-# PORT=3000
-# {クラウド CLI のプロファイル名。例: AWS_PROFILE=}
+PORT=3000
+# {クラウド CLI のプロファイル名など、共有してよい値。例: AWS_PROFILE=myproject-dev}
+```
 
-# ── .env.local に書く（秘匿値。.env には置かない）──
+### .env.local.example
+
+```bash
+# .env.local の雛形。キーと説明だけを置き、実値は書かない。
+# cp .env.local.example .env.local して値を入れる。
+# .env の値を自分の環境だけ変えたいときも .env.local に同じキーで書く（後勝ち）。
+
 # {SERVICE}_API_KEY=
 ```
 
@@ -584,10 +590,7 @@ fi
 # worktree を新規作成する際にコピーするファイル（.gitignore 構文）。
 # gitignore 対象のファイルがコピーされる（tracked ファイルは git が複製するので書く必要はない）。
 
-# direnv が読む環境差分
-.env
-
-# 秘匿値（API キー・トークン）
+# 秘匿値（API キー・トークン）と個人ごとの上書き。.env は tracked なので書かない
 .env.local
 ```
 
@@ -602,8 +605,7 @@ fi
 /result
 /result-*
 
-# env files
-.env
+# env files（.env は共有のため commit する。.env.local.example も対象外）
 .env*.local
 ```
 
@@ -622,4 +624,4 @@ skill 実行時、以下を確認してから完了とする:
 - [ ] ADR-0001 が初期生成されている
 - [ ] 未定項目は `TBD（次回更新時に決定）` のように明示されている
 - [ ] 開発環境 scaffold を生成し `flake.lock` まで commit した、または既存の代替スタックがあることを確認した
-- [ ] CLAUDE.md に「開発環境」節（ツール追加は flake へ / 変数追加は .env.example へ）がある
+- [ ] CLAUDE.md に「開発環境」節（ツール追加は flake へ / 非秘匿の変数は .env へ、秘匿値のキーは .env.local.example へ）がある

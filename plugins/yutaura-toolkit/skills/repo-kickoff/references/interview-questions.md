@@ -110,7 +110,7 @@
 - `mise.toml` / `.tool-versions` / `devbox.json` / `.devcontainer/` は既にありますか？
 - 秘匿値の配布に 1Password CLI（`op run`）/ SOPS / Doppler などを使っていますか？
 - nix を入れていないメンバーが触る可能性はありますか？（ある場合 `.envrc` は `if has nix; then use flake; fi` で包む）
-- 環境ごとに違う **非秘匿値**（ポート番号、クラウド CLI のプロファイル名など）はありますか？（`.env.example` のキーになる）
+- 環境ごとに違う **非秘匿値**（ポート番号、クラウド CLI のプロファイル名など）はありますか？（commit する `.env` に値ごと書く）
 
 ---
 

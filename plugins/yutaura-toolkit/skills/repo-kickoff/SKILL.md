@@ -34,8 +34,9 @@ description: >
 
 ```
 flake.nix / flake.lock           — 開発依存（言語ランタイム / CLI ツール）の固定
-.envrc                           — direnv: devShell 有効化 + .env 読み込み
-.env.example                     — 環境変数の雛形
+.envrc                           — direnv: devShell 有効化 + .env / .env.local 読み込み
+.env                             — 共有する非秘匿の環境変数（commit する）
+.env.local.example               — .env.local（秘匿値・個人の上書き）の雛形
 .worktreeinclude                 — worktree にコピーする gitignore 対象ファイル
 README.md                        — 外部向け要約 + 使い方（Stability: 🌊 living）
 CLAUDE.md                        — AI 協働の文脈情報（Stability: 🌊 living）
@@ -127,15 +128,16 @@ ADR は **「アーキテクチャ上重要な決定」** を context / decision
 | 対象 | 既定の手段 | 生成物 |
 |------|-----------|--------|
 | 依存管理（言語ランタイム / CLI ツール） | nix flake + direnv | `flake.nix`, `.envrc` |
-| 環境変数 | `.env`（非秘匿）/ `.env.local`（秘匿）を direnv が読む | `.env.example`, `.gitignore` 追記 |
+| 環境変数 | `.env`（非秘匿・commit）/ `.env.local`（秘匿・gitignore）を direnv が読む | `.env`, `.env.local.example`, `.gitignore` 追記 |
 | worktree への持ち込み | `.worktreeinclude` | `.worktreeinclude` |
 
 **規約の中身**:
 
 - 依存はすべて `flake.nix` の `devShells.default` に集約する。グローバルインストール（`brew install` / `npm i -g`）に頼らない
 - `.envrc` は `use flake` で devShell を自動有効化し、`dotenv_if_exists` で `.env` → `.env.local` の順に読む
-- 環境差分の**非秘匿値**（ポート番号、クラウド CLI のプロファイル名など）は `.env`、**秘匿値**（API キー・トークン）は `.env.local`。どちらも gitignore し、commit するのは雛形の `.env.example` のみ
-- `.worktreeinclude` には `.env` / `.env.local` を必ず載せる。gitignore 対象ファイルは worktree にコピーされないため、書き忘れると worktree 側で開発が成立しない
+- **commit してよい非秘匿値**（ポート番号、クラウド CLI のプロファイル名、公開エンドポイントなど）は `.env` に書いて commit し、チームで共有する。**秘匿値**（API キー・トークン）と個人ごとの上書きは `.env.local` に書き、`.env.local` だけを gitignore する
+- `.env.local` に置くキーは、値を空にした雛形 `.env.local.example` を commit して共有する。`.env` には秘匿値を絶対に書かない（commit される）
+- `.worktreeinclude` には `.env.local` を必ず載せる。gitignore 対象ファイルは worktree にコピーされないため、書き忘れると worktree 側で開発が成立しない（`.env` は tracked なので不要）
 - `flake.nix` を書いたら `nix flake lock` で `flake.lock` を生成し、両方 commit する（lock が無いと版が固定されない）
 
 テンプレートは [references/output-templates.md](references/output-templates.md) の「開発環境 scaffold テンプレート」を使う。
