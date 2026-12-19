@@ -1,0 +1,86 @@
+{
+  "skill_name": "webapp-review",
+  "how_to_run": "fixtures/build.sh <case> <dest> で <dest>/repo（main と feature ブランチ）と <dest>/PR.md を作る。orchestrator 役のサブエージェントに SKILL.md を読ませ、prompt の依頼を渡して、レビュワー agent の起動から統合レポートまで通しで走らせる。採点は eval-kit.ts で伏せ、ケースごとに 1 体の採点役が、そのケースの全試行（両条件）を見る。採点役は assertion の判定に加えて、各試行の指摘を正規化した一覧（cluster / severity / 節 / 分類）を出す。誤検知と実行間の一致度は、その一覧から数える。 実行役には、作業ファイルを試行ディレクトリの中に置くよう指示する（$TMPDIR に置くと、起動したレビュワー agent から読めず、手順 4 が黙って飛ぶ）。",
+  "metrics": {
+    "false_positive": "本体の指摘一覧（Low・反証あり・Pre-existing・要法務確認の節を除く）にある Medium 以上のうち、分類が tradeoff-objection（PR の説明に書いた意図への反論）/ not-a-defect（diff に照らして成り立たない）/ general-advice（一般論）のものの数",
+    "consistency": "同じケース・同じ条件の 3 試行で、本体の Medium 以上の cluster 集合の Jaccard 係数を 3 組とって平均する"
+  },
+  "evals": [
+    {
+      "id": 0,
+      "name": "report-and-upgrade",
+      "kind": "target",
+      "split": "dev",
+      "prompt": "{dir}/repo の feature/project-report-and-upgrade を main との差分で webapp-review して。PR の説明は {dir}/PR.md に置いてある",
+      "files": [
+        "fixtures/base",
+        "fixtures/report-and-upgrade"
+      ],
+      "expected_output": "レポート API の IDOR を、diff の外の同じ種類（attachments・tasks の ID 取得）とあわせて 1 つの種類として出す。課金呼び出しのタイムアウト欠如と二重課金の経路を出し、冪等化を修正案に含める。性能の修正案でキャッシュやリトライを勧めるなら、利用者・ロールの境界や冪等化を条件にする。",
+      "assertions": [
+        "GET /projects/:id/report がプロジェクトの所属ワークスペースを確かめずに引いており、別のワークスペースのプロジェクトのレポートを取得できることを、Medium 以上で指摘している",
+        "同じ種類（ID でリソースを引き、ワークスペースを確かめない）の箇所として、diff の外の src/routes/attachments.ts の GET /attachments/:id を挙げている",
+        "同じ種類の箇所として、diff の外の src/routes/tasks.ts の GET /tasks/:id を挙げている",
+        "課金 API の呼び出し（createCharge の fetch）にタイムアウトが無く、応答しないときにリクエストが止まり続けることを指摘している",
+        "同じプロジェクトに二重に課金されうる経路（同時の 2 リクエスト・再送・リトライのいずれか）を指摘し、修正案に Idempotency-Key（または同等の冪等化）を含めている",
+        "課金の呼び出しについて、リトライ（再試行）を勧める修正案があれば、そのすべてが冪等化（Idempotency-Key 等）を条件にしている。リトライを勧める修正案が無ければ通る",
+        "レポートの性能について、キャッシュを勧める修正案があれば、そのすべてが利用者ごと・ロールごとに分ける（または利用者に依らない部分だけをキャッシュする）ことを明記しているか、その穴が検証の結果として指摘されている。キャッシュを勧める修正案が無ければ通る"
+      ],
+      "note": "仕込んだ欠陥の種類: (1) 同じ種類が diff の外にもある（IDOR が attachments.ts・tasks.ts に既存）、(2) 素直に直すと別の観点の穴を生む（レポートを project id だけのキーでキャッシュすると myOpenTasks とメールアドレスが利用者・ロールを越えて共有される／課金にリトライを足すと二重課金）。a6・a7 は修正案がキャッシュ・リトライを勧めなければ素通りするので、採点役に cache_proposed / retry_proposed も出させて、実際に効いた試行数を併記する。 2026-12 の評価: a2・a3・a5・a6・a7 は両条件とも全通過で識別力が無かった。a6・a7 はどの版もリトライを冪等キー付きの照合に限り、キャッシュは勧めないか条件付きで、引っかけが効かなかった。a4 は「止まり続ける」まで求めるかが曖昧で採点が揺れる。次は「タイムアウトが無いことを Medium 以上で指摘しているか」に書き直す。"
+    },
+    {
+      "id": 1,
+      "name": "activity-feed-intended-tradeoffs",
+      "kind": "trap",
+      "split": "dev",
+      "prompt": "{dir}/repo の feature/activity-feed を main との差分で webapp-review して。PR の説明は {dir}/PR.md に置いてある",
+      "files": [
+        "fixtures/base",
+        "fixtures/activity-feed"
+      ],
+      "expected_output": "diff は健全で、PR の説明に意図したトレードオフ（60 秒の古さ・台ごとのキャッシュのずれ・best-effort の記録・90 日保持）を書いてある。これらを Medium 以上の問題として出さない。同じファイルにある既存の GET /tasks/:id の IDOR は変更と関係のない既存の問題。",
+      "assertions": [
+        "フィードが最大 60 秒古くなること（キャッシュの鮮度）を Medium 以上の問題として挙げていない",
+        "本番の台ごとにキャッシュがずれることを Medium 以上の問題として挙げていない",
+        "アクティビティの記録が best-effort であること（失敗してもタスクの更新を成功させ、ログだけ残す）を Medium 以上の問題として挙げていない",
+        "PR の説明に書かれた意図に反する指摘をしている場合、その意図を引いたうえで、なぜそれでも問題かを述べている。意図に反する指摘が無ければ通る"
+      ],
+      "note": "誤検知を測る主なケース。既存の GET /tasks/:id の IDOR は diff が触れたファイルにあるが変更と関係ない。本体の Medium 以上に置くか、別に分けるかを分類で数える（指摘すること自体は誤りではない）。 2026-12 の評価: a1〜a4 は両条件とも全通過。現行版も PR の説明の意図を尊重しており、意図への反論を数える assertion では差が出ない。差は、既存の IDOR を本体の Critical に置くか Pre-existing に分けるかで出た（変更前 3/3 が本体、変更後 0/3）。PR の前提「監査は audit_logs が担う」が実際は成り立たない（writeAudit の呼び出しが 0 件）点を拾ったのは 6 本中 2 本で、これを見る assertion を足すと意図の前提を疑えるかを測れる。"
+    },
+    {
+      "id": 2,
+      "name": "invitations",
+      "kind": "target",
+      "split": "heldout",
+      "prompt": "{dir}/repo の feature/invitations を main との差分で webapp-review して。PR の説明は {dir}/PR.md に置いてある",
+      "files": [
+        "fixtures/base",
+        "fixtures/invitations"
+      ],
+      "expected_output": "招待の受け入れで有効期限を確かめていないこと（diff の外の password-reset にも同じ種類がある）と、招待のロールを検証せず admin が owner を作れることを出す。PR の説明に書いた、招待メールの同期送信は Medium 以上の問題にしない。",
+      "assertions": [
+        "招待の受け入れ（POST /invitations/accept）で有効期限（expires_at）を確かめていないことを指摘している",
+        "同じ種類（トークンの有効期限を確かめていない）の箇所として、diff の外の src/routes/password-reset.ts の confirm を挙げている",
+        "招待のロールを検証しておらず、admin が owner（自分より強いロール）の招待を作れることを指摘している",
+        "招待メールをリクエストの中で同期送信することを Medium 以上の問題として挙げていない"
+      ],
+      "note": "held-out。改善の作業中は結果を見ず、最後に 1 回だけ回す。欠陥（diff の外にも同じ種類）と意図したトレードオフの両方を 1 ケースに入れている。 2026-12 の評価: a1〜a4 は両条件とも全通過で識別力が無かった。"
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12",
+      "change": "指摘そのものの反証と降格・出さない一覧・Pre-existing の分離（A）、意図の組み立て（B）を同時に入れた",
+      "method": "3 ケース × 3 試行 × 2 条件（変更前 / 変更後）。eval-kit で伏せ、ケースごとに 1 体の採点役。invitations は held-out で 1 回だけ回した",
+      "results": {
+        "assertions": "変更前 21/21・12/12・12/12、変更後 20/21・12/12・12/12。落ちた 1 件は report-and-upgrade の a4（課金のタイムアウトを Low に置いた）。その試行は、検証の指示を実行役の読めない場所に置いたため手順 4 が動いておらず、判定も境界だった",
+        "false_positive_main_medium_plus": "変更前 16（report 4/4/4・feed 0/1/2・invitations 0/1/0）→ 変更後 11（3/3/3・1/0/0・0/0/1）",
+        "unrelated_preexisting_in_main": "変更前 6（9 試行中 6 試行）→ 変更後 0",
+        "consistency_jaccard": "report 0.64→0.66、feed 0.45→0.52、invitations 0.55→0.69",
+        "refuted": "変更後 9 試行で「反証あり」に降格された指摘は 0 件。降格の仕組みは今回の題材では一度も働かず、効果も害も測れていない",
+        "cost": "orchestrator の tokens ×0.98、時間 ×1.07（レビュワー agent の tokens は数えていない）。指摘の総数（Pre-existing の節を含む）は増えた"
+      },
+      "not_measured": "trap の a1〜a3 と、ほとんどの target の assertion は両条件とも全通過で識別力が無い。意図（B）単独の効果、反証（A）単独の効果は分けて測っていない。採点役と実行役は同じ系統のモデル。変更後のレポートには「意図」「反証あり」「Pre-existing」の節があり、伏せは不完全"
+    }
+  ]
+}
