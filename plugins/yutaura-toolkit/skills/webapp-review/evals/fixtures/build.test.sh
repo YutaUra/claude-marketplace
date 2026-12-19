@@ -26,7 +26,7 @@ EOF
 out="$(bash "$here/build.sh" 2>&1)"
 if [ $? -ne 0 ] && grep -q "使い方" <<<"$out"; then ok "引数が無いと使い方を表示して失敗する"; else ng "引数が無いと使い方を表示して失敗する"; fi
 
-for bad in "../base" "Base" "a/b" "" "-x"; do
+for bad in "../base" "Base" "a/b" "" "-x" "-"; do
   if bash "$here/build.sh" "$bad" "$work/bad" >/dev/null 2>&1 || [ -e "$work/bad" ]; then
     ng "case 名 '$bad' を拒否する"
   else
@@ -61,10 +61,41 @@ fi
 
 cp -R "$here" "$work/tampered"
 echo "// changed" >> "$work/tampered/invitations/overlay/src/app.ts"
-if bash "$work/tampered/build.sh" invitations "$work/tampered-out" >/dev/null 2>&1; then
-  ng "fixture が既知の SHA と合わなければ失敗する"
+err="$(bash "$work/tampered/build.sh" invitations "$work/tampered-out" 2>&1 >/dev/null)"
+if [ $? -ne 0 ] && grep -q "SHA が既知の値と合わない" <<<"$err" \
+  && [ ! -e "$work/tampered-out/repo" ] && [ ! -e "$work/tampered-out/PR.md" ] \
+  && [ -z "$(ls -A "$work/tampered-out")" ]; then
+  ok "fixture が既知の SHA と合わなければ、理由を示して失敗し、repo も PR.md も残さない"
 else
-  ok "fixture が既知の SHA と合わなければ失敗する"
+  ng "fixture が既知の SHA と合わなければ、理由を示して失敗し、repo も PR.md も残さない"
+fi
+err="$(bash "$work/tampered/build.sh" invitations "$work/tampered-out" 2>&1 >/dev/null)"
+if [ $? -ne 0 ] && grep -q "SHA が既知の値と合わない" <<<"$err"; then
+  ok "SHA の照合に失敗した後でも、同じ dest で再実行すると同じ理由で失敗する"
+else
+  ng "SHA の照合に失敗した後でも、同じ dest で再実行すると同じ理由で失敗する"
+fi
+
+git init -q "$work/caller"
+before="$(git -C "$work/caller" rev-parse --verify -q HEAD || echo none)"
+if GIT_DIR="$work/caller/.git" GIT_WORK_TREE="$work/caller" bash "$here/build.sh" invitations "$work/env-out" >/dev/null 2>&1 \
+  && [ "$(git -C "$work/caller" rev-parse --verify -q HEAD || echo none)" = "$before" ] \
+  && [ -f "$work/env-out/PR.md" ]; then
+  ok "GIT_DIR が設定された環境でも、呼び出し元のリポジトリを変えずに作る"
+else
+  ng "GIT_DIR が設定された環境でも、呼び出し元のリポジトリを変えずに作る"
+fi
+
+if (cd "$work" && bash "$here/build.sh" invitations - >/dev/null 2>&1); then ng "'-' で始まる dest を拒否する"; else ok "'-' で始まる dest を拒否する"; fi
+
+mkdir -p "$work/nobranch-root"
+cp -R "$here/base" "$here/build.sh" "$work/nobranch-root/"
+mkdir -p "$work/nobranch-root/broken/overlay"
+printf 'main x\nfeature y\n' > "$work/nobranch-root/broken/sha.txt"
+if bash "$work/nobranch-root/build.sh" broken "$work/nobranch-out" >/dev/null 2>&1 || [ -e "$work/nobranch-out/repo" ]; then
+  ng "branch.txt などが欠けたケースは、何も作らずに失敗する"
+else
+  ok "branch.txt などが欠けたケースは、何も作らずに失敗する"
 fi
 
 echo "pass=$pass fail=$fail"
