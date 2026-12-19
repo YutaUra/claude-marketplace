@@ -11,6 +11,7 @@ yutaura 個人用の Claude Code plugin marketplace。ビルド・lint は存在
 - `plugins/yutaura-private/skills/glb-viewer/scripts/lib/*.test.ts` — `bun test`
 - `plugins/yutaura-toolkit/hooks/*.test.sh` — `bash <ファイル>`
 - `plugins/yutaura-toolkit/skills/playwright-cli/scripts/*.test.sh` — `bash <ファイル>`
+- `plugins/yutaura-toolkit/skills/webapp-review/evals/fixtures/build.test.sh` — `bash <ファイル>`
 
 スクリプトを追加・変更したらテストも追加・更新し、該当テストを実行する。
 
