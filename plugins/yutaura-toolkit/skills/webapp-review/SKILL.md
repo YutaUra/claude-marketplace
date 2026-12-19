@@ -55,7 +55,7 @@ GIT_LFS_SKIP_SMUDGE=1 git worktree add --detach <path> <head の SHA>
 - `<path>` は、レビュー対象の作業ツリーと統合役の cwd のどちらの木の**外**に、毎回新しく作る（`mktemp -d` など）。木の中に置くと、head 側の CLAUDE.md がそこを読む agent の指示として読まれうる。そのうえで、起動した agent が実際に読める場所にする（sandbox の中で動く環境では、統合役の `$TMPDIR` が agent から読めないことがある）
 - `GIT_LFS_SKIP_SMUDGE=1` は、checkout のときに head 側の設定で外部の取得処理が走らないようにするため
 - コマンドの終了コードを確かめる。失敗したら、サマリとレビュー範囲の節に「head を切り出せなかった: <理由>」と書く。そのとき統合役の cwd を代わりに agent へ渡さない（SHA の照合は通ってしまい、守りが外れたことがどこにも残らないため）。代わりに、agent には `git show <head の SHA>:<ファイル>` と `git diff <base>...<head の SHA>` で読ませ、作業ツリーのファイルを読ませない。それもできなければレビューを止めてユーザーに伝える
-- 各 agent には、出力の冒頭で `git -C <path> rev-parse HEAD` の結果を復唱させ、統合役が head の SHA と照合する。切り出せずに `git show` / `git diff` で読ませたときは、代わりに `git rev-parse <head の SHA>^{commit}` の結果を復唱させる。どちらで照合したかを、手順 4 の実施状況に書く。復唱が無い、または合わなければ、その agent は手順 3 の「返らなかった」として扱う。復唱は agent が正しい場所を読んだことの確認にとどまり、読んだ中身までは保証しない
+- 各 agent には、出力の冒頭で `git -C <path> rev-parse HEAD` の結果を復唱させ、統合役が head の SHA と照合する。切り出せずに `git show` / `git diff` で読ませたときは、代わりに `git rev-parse <head の SHA>^{commit}` の結果を復唱させる。どちらで照合したかを、手順 3 の実施状況に書く。復唱が無い、または合わなければ、その agent は手順 3 の「返らなかった」として扱う。復唱は agent が正しい場所を読んだことの確認にとどまり、読んだ中身までは保証しない
 - 切り出した head は、手順 4（と再レビューの確認）が終わるまで残し、手順 5 のレポートを出す直前に `git worktree remove --force <path>` と `git worktree prune` で片付ける。途中で止めたときも片付ける。片付けに失敗したら、残ったパスをレビュー範囲の節に書く
 - 未コミットの working tree をレビューするとき（`git diff HEAD`）は、この扱いの対象外。切り出せないので、その旨をレビュー範囲の節に書く
 - 切り出しで防げない残りの制約として、次をレビュー範囲の節に書く: 統合役自身の cwd が PR の head のままだと、head 側の CLAUDE.md・`.claude/` の設定（hooks・skills・agents を含む）は統合役のセッションに読まれる
