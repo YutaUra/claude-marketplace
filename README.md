@@ -27,7 +27,7 @@ skills / agents / hooks を含む。今後 commands も必要に応じて追加�
 | `playwright-cli` | `playwright-cli` を使ったブラウザ自動操作。既定では Agent 専用プロファイルの Chrome（`~/Library/Application Support/Google/Chrome-Agent`）を同梱の `scripts/agent-chrome.sh` で remote debugging 付きで起動し、`attach --cdp` で接続する（Code Mode で Claude in Chrome が使えないときの代わり）。使い捨てのブラウザ（`open`）はクリーンな状態が要るときだけ |
 | `gh-stack` | stacked branches / PR を `gh stack` CLI 拡張で管理（[github/gh-stack](https://github.com/github/gh-stack) v0.0.9 から vendor） |
 | `keepa-price-history` | keepa.com の内部 WebSocket 通信を傍受して Amazon 価格履歴を無料取得（個人利用・低頻度専用） |
-| `webapp-review` | Web アプリの変更を専門レビュワー agent 群で多角レビュー（diff 分析 → 該当観点のみ並列起動 → 統合レポート） |
+| `webapp-review` | Web アプリの変更を専門レビュワー agent 群で多角レビュー（diff 分析 → 該当観点のみ並列起動 → 修正案をほかの観点で検証 → 統合レポート）。各観点は見るべき範囲を列挙して網羅し、指摘を同じ種類の箇所すべての単位で出す。同じ PR の再レビューでは前回からの差分だけを見て、前回の指摘の判定・新しい問題・残りの問題に分け、収束を判定する |
 | `comment-cleanup` | diff に追加された無価値なコードコメント（動作をなぞるだけ / 変更説明 / ナレーション等）を commit / push 前に削除。Why not コメント等は保持 |
 | `terraform-backend` | 個人リポジトリ（`YutaUra/*` / `yutaura-dev/*`）で Terraform / OpenTofu の state を共通 S3 バケットに集約する規約。key の組み立て方と、DynamoDB ロックテーブル等のアンチパターン |
 | `project-manager-mode` | ユーザーが product 側、Claude が project manager という分業で働く。調査は読み取り専用サブエージェントに本体ディレクトリで、修正は worktree を切って実装役に委譲。件ごとに「決裁が要るか」を判定し、要らないものは全体のまとめを待たず単独で直し、要るものは実装を進めず「それ単体で決められる形」に整えて返す。判断待ちが溜まるときは会話ではなくファイルで非同期にやり取りする。完了時は未実施の検証まで含めた 5 点で報告し、未確認の累積・PR の状態・ブランチの土台といった「自分は知っているが外から見えない状態」を可視化する |
